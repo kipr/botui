@@ -4,7 +4,6 @@
 #include "RootController.h"
 #include "Device.h"
 #include "CompileProvider.h"
-#include "LockScreen.h"
 #include "Program.h"
 #include "UiStandards.h"
 
@@ -22,8 +21,6 @@ ProgramWidget::ProgramWidget(Program *program, Device *device, QWidget *parent)
   ui->setupUi(this);
   performStandardSetup(tr("Program"));
   menuBar()->showProgramControls();
-  // QAction *lock = menuBar()->addAction(UiStandards::lockString());
-  // connect(lock, SIGNAL(triggered()), SLOT(lock()));
   
   ui->extra->setVisible(false);
 
@@ -81,11 +78,6 @@ void ProgramWidget::stopped()
 {
   ui->console->setProcess(0);
   ui->console->insertPlainText(tr("\nStopped from the touchscreen\n"));
-}
-
-void ProgramWidget::lock()
-{
-  LockScreen::lock();
 }
 
 void ProgramWidget::started()

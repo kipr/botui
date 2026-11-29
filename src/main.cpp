@@ -1,14 +1,11 @@
-#include "BusyIndicator.h"
 #include "RootController.h"
 #include "RootWindow.h"
 #include "HomeWidget.h"
 #include "WombatDevice.h"
-#include "FirstRunWizard.h"
 #include "FactoryWidget.h"
 #include "NetworkManager.h"
 #include "GuiSettingsWidget.h"
 #include "ScreenInversion.h"
-#include "TestWizard.h"
 #include "CursorManager.h"
 #include "NetworkSettingsWidget.h"
 #include <QApplication>
@@ -85,7 +82,6 @@ int main(int argc, char* argv[])
   }
 	
 	QDir::setCurrent(QApplication::applicationDirPath());
-	qmlRegisterType<BusyIndicator>("ZapBsComponents", 1, 0, "BusyIndicator");
 	
 	const int sansFontId = QFontDatabase::addApplicationFont(":/fonts/AtkinsonHyperlegibleNext-Regular.ttf");
 	QFontDatabase::addApplicationFont(":/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf");

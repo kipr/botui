@@ -3,7 +3,6 @@
 
 #include "NumpadDialog.h"
 #include "RootController.h"
-#include "CameraInputManager.h"
 #include "UiStandards.h"
 
 #include <kipr/camera/camera.h>

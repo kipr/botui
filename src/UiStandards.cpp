@@ -30,15 +30,6 @@ QString UiStandards::cancelString()
 	return QObject::tr("Cancel");
 }
 
-QString UiStandards::lockString()
-{
-	return QObject::tr("Lock Screen");
-}
-QString UiStandards::stopString()
-{
-        return QObject::tr("STOP!!");
-}
-
 // botui's own icons, for things Font Awesome has none for, are found first.
 // The icons are black; painting the color with SourceIn keeps only their shape.
 QPixmap UiStandards::icon(const QString &name, const QColor &color, int size)

@@ -66,8 +66,6 @@ set(UI ${UIS})
 
 set(QRC_FILES
 	${RC}/icons.qrc
-	${RC}/construction.qrc
-	${RC}/qml.qrc
 	${RC}/fonts.qrc
 	${RC}/style.qrc
 	${RC}/target.qrc

@@ -26,8 +26,6 @@ public:
 	static QString homeString();
 	static QString backString();
 	static QString cancelString();
-	static QString lockString();
-	static QString stopString();
 
 	static QPixmap icon(const QString &name, const QColor &color, int size);
 	static void setButtonIcon(QPushButton *button, const QString &iconName, int size = 18);

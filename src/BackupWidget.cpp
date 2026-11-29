@@ -11,7 +11,6 @@
 #include "RootController.h"
 #include "SettingsWidget.h"
 #include "AboutWidget.h"
-#include "UnderConstructionWidget.h"
 #include "MotorsSensorsWidget.h"
 #include "ProgramsWidget.h"
 #include "FileManagerWidget.h"
@@ -19,7 +18,6 @@
 #include "ProgramSelectionWidget.h"
 #include "Program.h"
 #include "UiStandards.h"
-#include "LockScreen.h"
 #include "SystemUtils.h"
 #include "MessageDialog.h"
 

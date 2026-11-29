@@ -11,7 +11,6 @@
 #include "RootController.h"
 #include "SettingsWidget.h"
 #include "AboutWidget.h"
-#include "UnderConstructionWidget.h"
 #include "MotorsSensorsWidget.h"
 #include "ProgramsWidget.h"
 #include "FileManagerWidget.h"
@@ -20,7 +19,6 @@
 #include "ProgramSelectionWidget.h"
 #include "Program.h"
 #include "UiStandards.h"
-#include "LockScreen.h"
 #include "MessageDialog.h"
 
 namespace
@@ -190,8 +188,4 @@ void HomeWidget::reboot()
 #else
     MessageDialog::inform(tr("Not available"), tr("Reboot isn't available on this controller."));
 #endif
-}
-void HomeWidget::lock()
-{
-    LockScreen::lock();
 }

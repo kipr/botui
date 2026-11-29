@@ -254,15 +254,14 @@ through `sudo`) can change anything on the Wombat.
 
 ### Resources
 
-`rc/*.qrc` compiles icons, fonts, and QML into the binary. Font Awesome icons
-resolve to a doubled path because the `.qrc` prefix repeats the directory:
-`:/icons/fontawesome/solid/icons/fontawesome/solid/<name>.svg`.
+`rc/*.qrc` compiles icons, fonts, and the style sheet into the binary. Font
+Awesome icons resolve to a doubled path because the `.qrc` prefix repeats the
+directory: `:/icons/fontawesome/solid/icons/fontawesome/solid/<name>.svg`.
 `rc/icons/botui/` holds botui's own icons, such as the Motors tile's
 engine, drawn as black shapes on Font Awesome's 512-unit grid;
-`UiStandards::icon()` looks for a name there before Font Awesome. The QML
-files are the lock and loading screens. The `ts/` translations aren't
-compiled: `QM_FILES` is never set, so the build installs no `.qm` files to
-`/etc/botui/locale`.
+`UiStandards::icon()` looks for a name there before Font Awesome. The `ts/`
+translations aren't compiled: `QM_FILES` is never set, so the build installs
+no `.qm` files to `/etc/botui/locale`.
 
 The fonts are Atkinson Hyperlegible Next and Mono, under the licenses in
 `rc/fonts/`. `rc/style/botui.qss` is the style sheet for the whole app; style
@@ -289,13 +288,13 @@ rules.
 
 ### Legacy code
 
-Every `.cpp` in `src/` is compiled, but some classes are never shown or
-instantiated: `FirstRunWizard`, `TestWizard` and its pages, `PairWidget`,
-`PidTunerWidget`, `AccessoriesWidget`, `CreateWidget`, `DepthSensorWidget`,
-`MotorsWidget`, `SerialIODevice`, `ConnectionedARDroneInputProvider`,
-`CommunicationSettingsWidget`, and `KissIdeSettingsWidget`. `SystemPrefix`
-(rooted at `/kovan`) and the other `/kovan` paths are Kovan leftovers that do
-nothing useful on a Wombat. Check that a screen is reachable from `HomeWidget`
+Every `.cpp` in `src/` is compiled, but some code is never reached: the
+compile path described under Running programs, `ProgramArgsWidget` (its
+button on Programs is hidden), `FileActions` (no action is registered, so
+Files opens folders but no files), and `RootController::presentQml()` with
+`DeclarativeView` (nothing calls it). `SystemPrefix` (rooted at `/kovan`) and
+the other `/kovan` paths are Kovan leftovers that do nothing useful on a
+Wombat. Check that a screen is reachable from `HomeWidget`
 before changing it to fix a bug.
 
 ## Conventions and gotchas

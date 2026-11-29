@@ -5,7 +5,6 @@
 #include "RootController.h"
 #include "ChannelConfigWidget.h"
 #include "ChannelConfigWidgetFactory.h"
-#include "ChannelSettingsWidget.h"
 #include "ListDelegate.h"
 #include "MessageDialog.h"
 #include "UiStandards.h"
@@ -40,7 +39,6 @@ ChannelsWidget::ChannelsWidget(Device *device, QWidget *parent)
 	connect(ui->up, SIGNAL(clicked()), SLOT(up()));
 	connect(ui->down, SIGNAL(clicked()), SLOT(down()));
 	connect(ui->configure, SIGNAL(clicked()), SLOT(configure()));
-	//connect(ui->options, SIGNAL(clicked()), SLOT(options()));
 	connect(ui->channels->selectionModel(),
 		SIGNAL(selectionChanged(QItemSelection, QItemSelection)),
 		SLOT(updateOptions()));
@@ -81,18 +79,6 @@ void ChannelsWidget::configure()
 		SLOT(setChannelConfig(QModelIndex, Config)));
 	RootController::ref().presentWidget(widget);
 }
-
-/*void ChannelsWidget::options() {
-	const QModelIndexList &indexes = ui->channels->selectionModel()
-		->selection().indexes();
-	if(indexes.size() != 1) return;
-	ChannelSettingsWidget *widget = new ChannelSettingsWidget(device());
-	widget->setIndex(indexes[0]);
-	widget->setConfig(m_model->channelConfig(indexes[0]));
-	m_model->connect(widget, SIGNAL(configChanged(QModelIndex, Config)),
-		SLOT(setChannelConfig(QModelIndex, Config)));
-	RootController::ref().presentWidget(widget);
-}*/
 
 void ChannelsWidget::up()
 {

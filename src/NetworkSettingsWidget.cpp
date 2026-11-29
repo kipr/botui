@@ -3,7 +3,6 @@
 #ifdef NETWORK_ENABLED
 #include "org_freedesktop_NetworkManager_Connection_Active.h"
 #include "NetworkSettingsWidget.h"
-#include "NetworkStatusWidget.h"
 #include "ui_NetworkSettingsWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"

@@ -22,7 +22,6 @@ public:
 	~ProgramWidget();
 	
 public slots:
-	void lock();
 	void started();
 	void stopped();
 	

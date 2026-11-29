@@ -24,7 +24,6 @@ public slots:
 	void power();
   void shutDown();
 	void reboot();
-	void lock();
 	void refreshWifiCard();
 
 protected:
