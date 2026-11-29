@@ -54,7 +54,7 @@ so a failed build looks like success. The executable lands in `deploy/botui`
 (set by `EXECUTABLE_OUTPUT_PATH`); intermediate files are in `build/`. CI runs
 the same commands on every pull request.
 
-The image is Ubuntu 24.04 with its Qt 6.4 packages. It builds botui's three
+The image is Debian 13 with its Qt 6.8 packages. It builds botui's three
 KIPR dependencies from source at the versions wombat-os ships, set by the
 `ARG`s in the `Dockerfile`: [libkar](https://github.com/kipr/libkar) (`.kar`
 archives), [pcompiler](https://github.com/kipr/pcompiler), and libwallaby.
@@ -75,15 +75,14 @@ a Qt 4 armhf package from 2020.
 
 To build natively you need Linux, CMake 3.x, the Qt 6 packages and libraries
 listed in the `Dockerfile`, and the three KIPR libraries installed to
-`/usr/local`. CMake 4 rejects this project's
-`cmake_minimum_required(VERSION 2.8.11)`, which is one reason the image is
-pinned.
+`/usr/local`. CMake 4 rejects the `cmake_minimum_required(VERSION 2.8.12)` in
+libkar and pcompiler, which is one reason the image is pinned.
 
 There's no clean target; delete `build/` and `deploy/` instead. Also delete
 `build/` when switching between Docker and native builds, because the CMake
 cache records absolute paths. The devcontainer mounts the repository at the
 same path as `docker compose`, so they can share `build/` when permissions
-allow. The devcontainer uses the named `ubuntu` account so Dev Containers
+allow. The devcontainer uses the named `dev` account so Dev Containers
 automatically matches its uid/gid to the Linux host's. After changing this
 setting, use **Dev Containers: Rebuild Container** to apply the uid/gid
 update; reopening an existing container isn't enough.
@@ -102,14 +101,21 @@ incremental build only shows warnings for the files it recompiles.
 
 ## Verifying a change
 
-There are no automated tests. Before calling a change done:
+The unit tests in `tests/` cover only the root window, touch calibration,
+screen orientation, and kanshi, and CI doesn't run them. Before calling a
+change done:
 
-1. The Docker build succeeds without warnings.
+1. The Docker build succeeds without warnings, and the unit tests pass:
+
+   ```bash
+   docker compose run --rm build-botui bash -c 'cd build && ctest --output-on-failure'
+   ```
+
 2. botui launches and the screens you touched look right. Run it on a virtual
    display inside the image and look at the screenshots:
 
    ```bash
-   docker compose run --rm build-botui scripts/screenshot.sh 400,383 400,30
+   docker compose run --rm build-botui scripts/screenshot.sh 400,383 200,30
    ```
 
    Each `X,Y` argument taps the 800×480 screen, and a screenshot is saved
@@ -118,8 +124,8 @@ There are no automated tests. Before calling a change done:
    botui exits early, never shows a window, or a screenshot capture fails.
    Screenshot paths are printed only after a successful capture. On the home
    screen, Programs is at `400,126`, File Manager `400,211`, Motors and Sensors
-   `400,297`, Settings `400,383`, and About `137,30`. Screens one level down
-   have Home at `400,30`.
+   `400,297`, Settings `400,383`, and About `137,30`. Screens below it have
+   Home at `200,30` and Back at `600,30`.
 
    Programs lists executables at
    `/home/kipr/Documents/KISS/<user>/<project>/bin/botball_user_program`
@@ -156,7 +162,7 @@ keeps them on a stack: `presentWidget()` pushes a screen, fixes it at 800×480,
 shows it full screen, and hides the one below; `dismissWidget()` pops it and
 deletes it if it's owned. `presentDialog()` runs a modal dialog. Most screens
 derive from `StandardWidget` and call `performStandardSetup(title)`, which adds
-the `MenuBar` (Home, Back on screens more than one level deep, and
+the `MenuBar` (Home and Back on every screen below the home screen, and
 per-screen actions) and the `StatusBar` (battery, network, Event Mode
 label).
 
