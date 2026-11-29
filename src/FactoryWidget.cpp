@@ -19,7 +19,7 @@ FactoryWidget::FactoryWidget(Device *device, QWidget *parent)
 {
         //Standard Setup
         ui->setupUi(this);
-        performStandardSetup(tr("Factory"));
+        performStandardSetup(tr("Factory tools"));
 
         //Set the text boxes to use a numpad UI
         ui->serialOne->setInputProvider(m_provider);

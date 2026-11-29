@@ -8,6 +8,7 @@
 #include "KeyboardDialog.h"
 #include "MessageDialog.h"
 #include "SystemPrefix.h"
+#include "UiStandards.h"
 
 #include <QApplication>
 #include <QDebug>
@@ -21,18 +22,15 @@ EditorWidget::EditorWidget(Device *device, QWidget *parent)
 	m_currentIndex(0)
 {
 	ui->setupUi(this);
+	m_menuBar->addHomeAndBackButtons();
 	layout()->setMenuBar(m_menuBar);
-	QAction *saveAndExit = m_menuBar->addAction(tr("Save"));
-	connect(saveAndExit, SIGNAL(triggered()), SLOT(saveAndExit()));
-	
-	QAction *addFile = m_menuBar->addAction(tr("Add File"));
-	connect(addFile, SIGNAL(triggered()), SLOT(addFile()));
-	
-	QAction *m_button = m_menuBar->addAction("Cancel");
-  	connect(m_button, SIGNAL(triggered()), RootController::ptr(), SLOT(dismissWidget()));	
-	
-	QAction *removeFile = m_menuBar->addAction(tr("Delete File"));
-	connect(removeFile, SIGNAL(triggered()), SLOT(removeFile()));
+	UiStandards::setButtonIcon(ui->addFile, "plus", 22);
+	UiStandards::setButtonIcon(ui->removeFile, "trash-alt", 22);
+	UiStandards::setButtonIcon(ui->save, "save");
+	connect(ui->addFile, SIGNAL(clicked()), SLOT(addFile()));
+	connect(ui->removeFile, SIGNAL(clicked()), SLOT(removeFile()));
+	connect(ui->save, SIGNAL(clicked()), SLOT(saveAndExit()));
+	connect(ui->cancel, SIGNAL(clicked()), RootController::ptr(), SLOT(dismissWidget()));
 	
 	connect(ui->files, SIGNAL(currentIndexChanged(int)), SLOT(fileChanged(int)));
 }
@@ -87,6 +85,7 @@ bool EditorWidget::saveFileContents(const QString &filepath, const QString & con
 void EditorWidget::setProjectPath(const QString &projectPath)
 {
 	m_projectPath = projectPath;
+	m_menuBar->setTitle(QDir(projectPath).dirName());
 
 	m_lookup.clear();
 	ui->files->clear();

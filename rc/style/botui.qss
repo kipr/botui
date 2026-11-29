@@ -25,14 +25,31 @@ EditorWidget QTextEdit {
   font-family: "Atkinson Hyperlegible Mono";
 }
 
+/* 64px tall with the border, a comfortable target on the resistive panel.
+   The style sheet sets every button's text size, whatever the .ui files say. */
 QPushButton {
   background-color: #FFFFFF;
   color: #07090B;
   border: 1px solid #B7BFC9;
   border-radius: 12px;
   padding: 6px 16px;
+  min-height: 50px;
+  font-size: 20px;
   font-weight: 700;
   outline: none;
+}
+
+/* The one main action of a screen, such as Run. */
+QPushButton[big="true"] {
+  min-height: 82px;
+  font-size: 28px;
+}
+
+/* A smaller button in a row of a card, such as Clear beside a motor's position. */
+QPushButton[compact="true"] {
+  min-height: 38px;
+  padding: 6px 14px;
+  font-size: 18px;
 }
 
 QPushButton:pressed {
@@ -52,8 +69,10 @@ QPushButton:checked:pressed {
 }
 
 /* Buttons set a variant for the main action (primary), stopping or deleting
-   (danger), and starting a program (run). These come before :disabled so a
-   disabled button still looks disabled. */
+   (danger), and starting a program (run). An outlined destructive button
+   starts something that can't be undone, such as Delete, and the dialog that
+   confirms it uses danger. These come before :disabled so a disabled button
+   still looks disabled. */
 QPushButton[variant="primary"] {
   background-color: #1D4FCC;
   border-color: #1D4FCC;
@@ -85,6 +104,15 @@ QPushButton[variant="run"] {
 QPushButton[variant="run"]:pressed {
   background-color: #0D5730;
   border-color: #0D5730;
+}
+
+QPushButton[variant="destructive"] {
+  color: #C42323;
+  border-color: #E2A3A3;
+}
+
+QPushButton[variant="destructive"]:pressed {
+  background-color: #FBE4E4;
 }
 
 QPushButton:disabled {
@@ -252,12 +280,195 @@ QPushButton[tile="column"] QLabel[role="description"] {
   color: #3B434E;
 }
 
+QPushButton[tile="column"][big="true"] QLabel[role="title"] {
+  font-size: 30px;
+}
+
+QPushButton[tile="column"][big="true"] QLabel[role="description"] {
+  font-size: 18px;
+}
+
 QPushButton[variant] QLabel[role="title"] {
   color: #FFFFFF;
 }
 
 QPushButton[variant] QLabel[role="description"] {
   color: #FFE3E3;
+}
+
+/* A destructive tile, such as Restore from USB, is white with a red title. */
+QPushButton[variant="destructive"] QLabel[role="title"] {
+  color: #C42323;
+}
+
+QPushButton[variant="destructive"] QLabel[role="description"] {
+  color: #3B434E;
+}
+
+/* A card groups what belongs together on a white panel, such as a program's
+   details next to the list of programs. */
+QFrame[role="card"] {
+  background-color: #FFFFFF;
+  border: 1px solid #B7BFC9;
+  border-radius: 14px;
+}
+
+QFrame[role="card"] QLabel {
+  background: transparent;
+  border: none;
+}
+
+/* A setting is a row of a card: its name, and its control at the right. */
+QFrame[role="setting"] {
+  min-height: 76px;
+  border: none;
+  border-top: 1px solid #D6DBE1;
+}
+
+QFrame[role="setting"][first="true"] {
+  border-top: none;
+}
+
+/* A row of facts in a card, such as the Wi-Fi status: what it is, and its
+   value at the right. */
+QFrame[role="info"] {
+  border: none;
+  border-top: 1px solid #D6DBE1;
+}
+
+QFrame[role="info"][first="true"] {
+  border-top: none;
+}
+
+QFrame[role="info"] QLabel[role="value"] {
+  font-size: 20px;
+}
+
+/* The camera's picture, on black like a viewfinder. The camera widget draws
+   its message in this color when there's no picture. */
+QFrame[role="camera"] {
+  background-color: #000000;
+  border-radius: 12px;
+}
+
+QFrame[role="camera"] QWidget {
+  color: #C5CBD3;
+}
+
+/* Text roles shared by screens. Dialogs and tiles size their own. A name
+   heads a setting or a part of a card. */
+QLabel[role="title"] {
+  font-size: 26px;
+  font-weight: 700;
+  color: #07090B;
+}
+
+QLabel[role="name"] {
+  font-size: 20px;
+  font-weight: 700;
+  color: #07090B;
+}
+
+QLabel[role="description"] {
+  font-size: 16px;
+  color: #3B434E;
+}
+
+/* A path, or the numbers at the ends of a slider's scale. */
+QLabel[role="path"],
+QLabel[role="scale"] {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-size: 16px;
+  color: #3B434E;
+}
+
+/* A reading and what it is, such as the Wi-Fi card's or a motor's position.
+   The big reading is what the screen controls, such as a servo's position;
+   underlined, it can be tapped to type a value. */
+QLabel[role="key"] {
+  font-size: 16px;
+  font-weight: 600;
+  color: #3B434E;
+}
+
+QLabel[role="value"],
+QLineEdit[role="value"] {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-size: 25px;
+  font-weight: 700;
+  color: #07090B;
+}
+
+QLabel[role="value"][big="true"],
+QLineEdit[role="value"] {
+  font-size: 56px;
+}
+
+QLineEdit[role="value"] {
+  background: transparent;
+  border: none;
+  border-bottom: 3px dotted #B7BFC9;
+  border-radius: 0;
+  padding: 0;
+}
+
+/* A number to tap and type, such as a digit of the serial number. */
+QLineEdit[role="field"] {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-size: 26px;
+  font-weight: 700;
+}
+
+/* UiStandards::setUpSegments() makes a segmented control. The selected
+   choice is filled, and a detail beside its title, such as a motor's state,
+   is smaller. */
+QFrame[role="segmented"] {
+  background-color: #F1F3F5;
+  border: 1px solid #B7BFC9;
+  border-radius: 14px;
+}
+
+QFrame[role="segmented"] QPushButton {
+  background-color: transparent;
+  border: none;
+  border-radius: 10px;
+  padding: 0;
+  min-height: 54px;
+}
+
+QFrame[role="segmented"] QPushButton:pressed {
+  background-color: #DCE5FA;
+}
+
+QFrame[role="segmented"] QPushButton:checked {
+  background-color: #1D4FCC;
+}
+
+QFrame[role="segmented"] QLabel {
+  background: transparent;
+  font-size: 19px;
+  font-weight: 700;
+  color: #07090B;
+}
+
+QFrame[role="segmented"] QLabel[role="detail"] {
+  font-size: 16px;
+  font-weight: 600;
+  color: #3B434E;
+}
+
+QFrame[role="segmented"] QPushButton[selected="true"] QLabel {
+  color: #FFFFFF;
+}
+
+QFrame[role="segmented"] QPushButton[selected="true"] QLabel[role="detail"] {
+  color: #DCE5FA;
+}
+
+/* A column of a screen's actions beside a list, such as Files' Open and Up. */
+QWidget[role="actions"] QPushButton {
+  text-align: left;
+  padding: 6px 18px;
 }
 
 QFrame#wifiCard {
@@ -268,19 +479,6 @@ QFrame#wifiCard {
 
 #wifiCard QLabel {
   background: transparent;
-}
-
-#wifiCard QLabel[role="key"] {
-  font-size: 16px;
-  font-weight: 600;
-  color: #3B434E;
-}
-
-#wifiCard QLabel[role="value"] {
-  font-family: "Atkinson Hyperlegible Mono";
-  font-size: 25px;
-  font-weight: 700;
-  color: #07090B;
 }
 
 QFrame#wifiCard[eventMode="true"] {
@@ -329,10 +527,113 @@ MessageDialog QLabel[role="body"] {
 }
 
 /* 64px tall with the border. */
-MessageDialog QPushButton {
+MessageDialog QPushButton,
+#keyboard QPushButton,
+#numpad QPushButton {
   min-height: 62px;
   padding: 0 16px;
   font-size: 20px;
+}
+
+/* The keyboard and number pad open over the dimmed screen like a dialog. */
+QWidget#inputOverlayLayer {
+  background-color: rgba(0, 0, 0, 184);
+}
+
+QFrame#keyboard {
+  background-color: #14171B;
+}
+
+QFrame#keyboardField {
+  background-color: #FFFFFF;
+  border-radius: 10px;
+}
+
+#keyboardField QLabel {
+  font-size: 16px;
+  font-weight: 700;
+  color: #3B434E;
+  background: transparent;
+}
+
+#keyboardField QLineEdit {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: "Atkinson Hyperlegible Mono";
+  font-size: 24px;
+  font-weight: 700;
+  color: #07090B;
+}
+
+#keyboard KeyButton {
+  background-color: #3A3F46;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 9px;
+  padding: 0;
+  font-size: 25px;
+  font-weight: 600;
+}
+
+#keyboard KeyButton:pressed {
+  background-color: #5A616B;
+}
+
+#keyboard KeyButton[fn="true"] {
+  background-color: #24282E;
+  font-size: 18px;
+}
+
+#keyboard KeyButton[fn="true"]:pressed {
+  background-color: #3A3F46;
+}
+
+#keyboard KeyButton:checked {
+  background-color: #FFFFFF;
+  color: #000000;
+}
+
+QFrame#numpad {
+  background-color: #FFFFFF;
+  border-radius: 18px;
+}
+
+#numpad QLabel {
+  background: transparent;
+}
+
+#numpad QLabel[role="title"] {
+  font-size: 24px;
+  font-weight: 700;
+  color: #07090B;
+}
+
+#numpad QLabel[role="body"] {
+  font-size: 16px;
+  color: #3B434E;
+}
+
+#numpad QLabel[role="error"] {
+  font-size: 16px;
+  font-weight: 700;
+  color: #C42323;
+}
+
+QLabel#numpadDisplay {
+  background-color: #FFFFFF;
+  border: 2px solid #1D4FCC;
+  border-radius: 12px;
+  padding: 0 16px;
+  font-family: "Atkinson Hyperlegible Mono";
+  font-size: 44px;
+  font-weight: 700;
+  color: #07090B;
+}
+
+#numpad KeyButton {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-size: 30px;
 }
 
 QLineEdit,
@@ -362,7 +663,10 @@ QComboBox:disabled {
 }
 
 QComboBox {
+  min-height: 44px;
   padding-right: 44px;
+  font-size: 20px;
+  font-weight: 600;
 }
 
 QComboBox::drop-down {
@@ -396,6 +700,32 @@ ConsoleWidget {
   padding: 8px 12px;
 }
 
+ProgramWidget ConsoleWidget {
+  padding: 12px 18px;
+  font-size: 19px;
+}
+
+/* A program's A, B and C buttons, and X, Y and Z under them when it shows them. */
+ProgramWidget QWidget#normal QPushButton {
+  min-height: 62px;
+  font-size: 34px;
+}
+
+ProgramWidget QWidget#extra QPushButton {
+  font-size: 28px;
+}
+
+EditorWidget QTextEdit {
+  font-size: 17px;
+}
+
+EditorWidget QComboBox {
+  min-height: 46px;
+  font-family: "Atkinson Hyperlegible Mono";
+  font-size: 22px;
+  font-weight: 700;
+}
+
 QAbstractItemView {
   background-color: #FFFFFF;
   color: #07090B;
@@ -424,8 +754,6 @@ QCheckBox {
   outline: none;
 }
 
-/* The switches on About and Network settings are images; their own style
-   sheets undo this frame. */
 QCheckBox::indicator {
   width: 32px;
   height: 32px;
@@ -447,6 +775,57 @@ QCheckBox:disabled {
 QCheckBox::indicator:disabled {
   background-color: #F1F3F5;
   border: 2px dashed #B7BFC9;
+}
+
+/* A switch is a check box with role "switch": ON on green or OFF on gray, so
+   it reads without color. */
+QCheckBox[role="switch"] {
+  spacing: 14px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+QCheckBox[role="switch"]::indicator,
+QCheckBox[role="switch"]::indicator:checked {
+  width: 76px;
+  height: 44px;
+  background: transparent;
+  border: none;
+  image: url(:/style/switch-off.svg);
+}
+
+QCheckBox[role="switch"]::indicator:checked {
+  image: url(:/style/switch-on.svg);
+}
+
+/* As tall as a fingertip, with a 56px handle. A centered slider, such as a
+   motor's power, has zero in the middle, so it isn't filled from the left. */
+QSlider:horizontal {
+  min-height: 56px;
+}
+
+QSlider::groove:horizontal {
+  height: 10px;
+  background-color: #D6DBE1;
+  border-radius: 5px;
+}
+
+QSlider::sub-page:horizontal {
+  background-color: #1D4FCC;
+  border-radius: 5px;
+}
+
+QSlider[centered="true"]::sub-page:horizontal {
+  background-color: #D6DBE1;
+}
+
+QSlider::handle:horizontal {
+  background-color: #FFFFFF;
+  border: 3px solid #1D4FCC;
+  width: 50px;
+  height: 50px;
+  margin: -23px 0;
+  border-radius: 28px;
 }
 
 QTabWidget::pane {

@@ -6,6 +6,7 @@
 #include "NetworkItemModel.h"
 #include "OtherNetworkWidget.h"
 #include "Device.h"
+#include "UiStandards.h"
 #include <QTimer>
 
 #include <kipr/kipr.h>
@@ -25,8 +26,11 @@ SensorsWidget::SensorsWidget(Device *device, QWidget *parent)
 	layout()->setMenuBar(m_menuBar);
   
 	
-	m_plots[0] = ui->plot->addPlot(QColor(200, 0, 0));
-	m_plots[1] = ui->plot->addPlot(QColor(0, 0, 200));
+	const QColor colors[] = { QColor(0xC42323), QColor(0x1D4FCC) };
+	m_plots[0] = ui->plot->addPlot(colors[0]);
+	m_plots[1] = ui->plot->addPlot(colors[1]);
+	ui->swatch1->setPixmap(UiStandards::icon("circle", colors[0], 16));
+	ui->swatch2->setPixmap(UiStandards::icon("circle", colors[1], 16));
 	
 	QTimer *updateTimer = new QTimer(this);
 	connect(updateTimer, SIGNAL(timeout()), SLOT(update()));
@@ -51,7 +55,6 @@ void SensorsWidget::update()
 double SensorsWidget::rawValue(const int &i) const
 {
 	double val = 0;
-#ifdef WALLABY
 	if(i < 6) val = analog(i);
 	else if(i < 10) val = get_motor_position_counter(i - 6);
 	else if(i == 10) val = accel_x();
@@ -69,13 +72,6 @@ double SensorsWidget::rawValue(const int &i) const
             else if (right_button() == false) val= true;
 
         }
-#else
-	if(i < 8) val = analog(i);
-	else if(i < 12) val = get_motor_position_counter(i - 8);
-	else if(i == 12) val = accel_x();
-	else if(i == 13) val = accel_y();
-	else if(i == 14) val = accel_z();
-#endif
 	return val;
 }
 
@@ -83,17 +79,10 @@ double SensorsWidget::value(const int &i) const
 {
 	double val = rawValue(i);
 	
-#ifdef WALLABY
 	if(i < 6) val = val / 2048.0 - 1.0;
 	else if(i < 10) val = val / 32768.0;
 	else if(i < 19) val = val / 2046.0;
 	else val = 0.0;
-#else
-	if(i < 8) val = val / 512.0 - 1.0;
-	else if(i < 12) val = val / 32768.0;
-	else if(i < 15) val = val / 512.0;
-	else val = 0.0;
-#endif
 
 	return val;
 }

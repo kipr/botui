@@ -7,6 +7,7 @@
 #include "RootController.h"
 #include "DeveloperListWidget.h"
 #include "MessageDialog.h"
+#include "UiStandards.h"
 #include <QProcess>
 #include <QDebug>
 #include <QRegularExpression>
@@ -19,6 +20,7 @@ AboutWidget::AboutWidget(Device *device, QWidget *parent)
   ui->setupUi(this);
   // Setup the UI
   performStandardSetup(tr("About"));
+  UiStandards::setButtonIcon(ui->developerList, "users");
 
   // Set up emission signals for Event Mode enabled/disabled
   setupConnections(this);
@@ -41,7 +43,7 @@ AboutWidget::AboutWidget(Device *device, QWidget *parent)
   ui->version->setText(device->name() + " v" + device->version());
 
   //Copyright year
-  ui->CopyrightYearLabel->setText(device->copyrightYear());
+  ui->CopyrightYearLabel->setText("© " + device->copyrightYear() + " KIPR");
 
   // Display Serial Number
   const QString serial = device->serial();

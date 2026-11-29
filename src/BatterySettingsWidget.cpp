@@ -1,11 +1,15 @@
 #include "BatterySettingsWidget.h"
 #include "ui_BatterySettingsWidget.h"
 
+#include <QButtonGroup>
 #include <QDebug>
+#include <QSignalBlocker>
+#include <QAbstractButton>
 
 #include "Device.h"
 #include "SettingsProvider.h"
 #include "MessageDialog.h"
+#include "UiStandards.h"
 
 #define BATTERY_TYPE_KEY "battery_type"
 #define BATTERY_WARNING_ENABLED "battery_warning_enabled"
@@ -15,11 +19,11 @@ BatterySettingsWidget::BatterySettingsWidget(Device *device, QWidget *const pare
   : StandardWidget(device, parent)
   , ui(new Ui::BatterySettingsWidget)
   , m_numpadInput(new NumpadDialog("Warning Threshold", NumpadDialog::Integer, 0, 100, this))
+  , m_currType(0)
 {
   ui->setupUi(this);
   performStandardSetup(tr("Battery"));
-  
-  // TODO: Populate combo box with availalbe battery types
+  m_types = UiStandards::setUpSegments(ui->batteryType, { tr("LiFe"), tr("LiPo"), tr("NiMH") });
   
   const SettingsProvider *const settingsProvider = device->settingsProvider();
   if(settingsProvider) {
@@ -28,7 +32,7 @@ BatterySettingsWidget::BatterySettingsWidget(Device *device, QWidget *const pare
     if(currType >= 0 && currType <= 2)
     {
       m_currType = currType;
-      ui->batteryType->setCurrentIndex(currType);
+      m_types->button(currType)->setChecked(true);
     }
     
     // Set current warning settings
@@ -37,13 +41,15 @@ BatterySettingsWidget::BatterySettingsWidget(Device *device, QWidget *const pare
     const int warnThreshPct = (int)(warnThresh * 100 + 0.5f);
     ui->warningEnabled->setChecked(warnEnabled);
     ui->warningThresh->setText(QString::number(warnThreshPct));
-    ui->warningThresh->setVisible(warnEnabled);
-    ui->pctLabel->setVisible(warnEnabled);
+    ui->warnAtRow->setVisible(warnEnabled);
   }
     
   ui->warningThresh->setInputProvider(m_numpadInput);
   
-  connect(ui->batteryType, SIGNAL(currentIndexChanged(int)), SLOT(typeChanged(int)));
+  connect(m_types, &QButtonGroup::idToggled, this, [this](int id, bool checked) {
+    if(checked)
+      typeChanged(id);
+  });
   connect(ui->warningEnabled, SIGNAL(stateChanged(int)), SLOT(warnEnabledChanged(int)));
   connect(ui->warningThresh, SIGNAL(textEdited(QString)), SLOT(warnThreshChanged(QString)));
 }
@@ -65,12 +71,13 @@ void BatterySettingsWidget::typeChanged(int type)
     return;
   
   // Make sure user ACTUALLY wants to change the type
-  const QString typeName = ui->batteryType->currentText();
+  const QString typeName = m_types->button(type)->accessibleName();
   if(!MessageDialog::confirm(tr("Change the battery type to %1?").arg(typeName),
                              tr("The battery level is worked out from the type, so pick the one you have."),
                              tr("Change")))
   {
-    ui->batteryType->setCurrentIndex(m_currType);
+    const QSignalBlocker blocker(m_types);
+    m_types->button(m_currType)->setChecked(true);
     return;
   }
   
@@ -86,8 +93,7 @@ void BatterySettingsWidget::warnEnabledChanged(int state)
     return;
   
   const bool enabled = state;
-  ui->pctLabel->setVisible(enabled);
-  ui->warningThresh->setVisible(enabled);
+  ui->warnAtRow->setVisible(enabled);
   settingsProvider->setValue(BATTERY_WARNING_ENABLED, enabled);
   settingsProvider->sync();
 }

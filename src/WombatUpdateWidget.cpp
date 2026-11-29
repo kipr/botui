@@ -1,6 +1,7 @@
 #include "WombatUpdateWidget.h"
 #include "ui_WombatUpdateWidget.h"
 #include "MessageDialog.h"
+#include "UiStandards.h"
 
 #include <QDir>
 #include <QProcess>
@@ -14,6 +15,8 @@ WombatUpdateWidget::WombatUpdateWidget(Device *device, QWidget *parent)
   performStandardSetup("Update");
 
   ui->updateConsole->setVisible(false);
+  ui->statusLabel->setVisible(false);
+  UiStandards::setButtonIcon(ui->refresh, "sync-alt");
 
   connect(ui->update, SIGNAL(clicked()), SLOT(update()));
   connect(ui->refresh, SIGNAL(clicked()), SLOT(refresh()));
@@ -65,6 +68,7 @@ void WombatUpdateWidget::update()
       ui->updateConsole->setVisible(true);
       ui->selectionWidget->setVisible(false);
       ui->statusLabel->setText("Update progress:");
+      ui->statusLabel->setVisible(true);
 
       // Run update process
       m_updateProc = new QProcess();
@@ -167,6 +171,7 @@ void WombatUpdateWidget::ethernet()
   ui->updateConsole->setVisible(true);
   ui->selectionWidget->setVisible(false);
   ui->statusLabel->setText("Update progress:");
+  ui->statusLabel->setVisible(true);
 
   // Disables menubar (Back and Home buttons) in StandardWidget
   StandardWidget::disableMenuBar();

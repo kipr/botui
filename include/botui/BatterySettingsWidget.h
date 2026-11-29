@@ -4,6 +4,8 @@
 #include "StandardWidget.h"
 #include "NumpadDialog.h"
 
+class QButtonGroup;
+
 namespace Ui
 {
   class BatterySettingsWidget;
@@ -24,6 +26,7 @@ private slots:
 private:
   Ui::BatterySettingsWidget *ui;
   NumpadDialog *m_numpadInput;
+  QButtonGroup *m_types;
   
   int m_currType;
 };

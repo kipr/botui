@@ -31,7 +31,12 @@ BackupWidget::BackupWidget(Device *device, QWidget *widget)
 {
     ui->setupUi(this);
     performStandardSetup("Backup");
+    UiStandards::setUpTile(ui->backupoption, UiStandards::ColumnTile, "save", tr("Back up to USB"),
+                           tr("Copies every program on this Wombat to the USB drive."));
+    UiStandards::setUpTile(ui->restore, UiStandards::ColumnTile, "undo", tr("Restore from USB"),
+                           tr("Replaces every program on this Wombat with the backup."));
 
+    ui->BackupRestoreLabel->setVisible(false);
     ui->backupConsole->setVisible(true);
 
     connect(ui->backupoption, SIGNAL(clicked()), SLOT(backupoption()));
@@ -64,6 +69,7 @@ void BackupWidget::backupoption()
         StandardWidget::disableMenuBar();
 
         ui->BackupRestoreLabel->setText("Backup in progress...");
+        ui->BackupRestoreLabel->setVisible(true);
         backup_process = new QProcess();
 
         // Capture output and error from backup.sh
@@ -245,6 +251,7 @@ void BackupWidget::restore()
         StandardWidget::disableMenuBar();
 
         ui->BackupRestoreLabel->setText("Restore in progress...");
+        ui->BackupRestoreLabel->setVisible(true);
         restore_process = new QProcess();
 
         QString command = QString("/home/kipr/wombat-os/Backup/restore.sh");

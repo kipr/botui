@@ -2,16 +2,12 @@
 #define KEYBOARDDIALOG_H
 
 #include "InputProviderWidget.h"
-#include "KeyButton.h"
 
-#include <QGridLayout>
-#include <QLabel>
-#include <QLineEdit>
+#include <QList>
 
-namespace Ui
-{
-	class KeyboardDialog;
-}
+class KeyButton;
+class QHBoxLayout;
+class QLineEdit;
 
 class KeyboardDialog : public InputProviderWidget
 {
@@ -32,36 +28,28 @@ public:
 	QString input() const;
 	
 private slots:
-	void symbolPressed();
-	void spacePressed();
+	void characterPressed();
 	void shiftPressed();
-	void delPressed();
-	void numPressed();
-	void symPressed();
+	void layerPressed();
+	void symbolsPressed();
 	
 private:
-	Ui::KeyboardDialog *ui;
-	QLabel *label;
-	QLineEdit *display;
-	QVBoxLayout *alphaVerticalLayout;
-	QVBoxLayout *numVerticalLayout;
-	
-	KeyButton *alphaButtons[26];
-	KeyButton *numButtons[25];
-	KeyButton *enterButton;
-	KeyButton *cancelButton;
-	KeyButton *spaceButton;
-	KeyButton *shiftButton;
-	KeyButton *delButton;
-	KeyButton *numButton;
-	KeyButton *symButton;
-	
-	bool shifted;
-	
-	KeyButton *makeButton(const char *, const QString&, const QString& = "");
-	void setupAlphaButtons();
-	void setupNumButtons();
-	void setupSpecialButtons();
+	enum Layer
+	{
+		Letters,
+		Numbers,
+		Symbols
+	};
+
+	KeyButton *addKey(QHBoxLayout *row, const QString &text, int width = 73);
+	void showLayer(Layer layer);
+
+	QLineEdit *m_display;
+	QList<KeyButton *> m_characters;
+	KeyButton *m_shift;
+	KeyButton *m_symbols;
+	KeyButton *m_layer;
+	Layer m_currentLayer;
 };
 
 #endif // KEYBOARDDIALOG_H

@@ -4,9 +4,11 @@
 #include "NumpadDialog.h"
 #include "RootController.h"
 #include "CameraInputManager.h"
+#include "UiStandards.h"
 
 #include <kipr/camera/camera.h>
 
+#include <QButtonGroup>
 #include <QDebug>
 
 HsvChannelConfigWidget::HsvChannelConfigWidget(const QModelIndex &index, QWidget *parent)
@@ -24,10 +26,18 @@ HsvChannelConfigWidget::HsvChannelConfigWidget(const QModelIndex &index, QWidget
 	deviceConfig.clearGroup();
 	ui->camera->setConfig(&deviceConfig);
 	
+	QButtonGroup *modes = UiStandards::setUpSegments(ui->mode, { tr("Visual"), tr("Manual") });
+	UiStandards::setButtonIcon(ui->done, "check");
 	visual();
 	
-	connect(ui->manualButton, SIGNAL(clicked()), SLOT(manual()));
-	connect(ui->visualButton, SIGNAL(clicked()), SLOT(visual()));
+	connect(modes, &QButtonGroup::idToggled, this, [this](int id, bool checked) {
+		if(!checked)
+			return;
+		if(id == 0)
+			visual();
+		else
+			manual();
+	});
 	
 	connect(ui->th, SIGNAL(textChanged(QString)), SLOT(manualEntry(QString)));
 	connect(ui->ts, SIGNAL(textChanged(QString)), SLOT(manualEntry(QString)));
@@ -113,8 +123,6 @@ void HsvChannelConfigWidget::refresh()
 void HsvChannelConfigWidget::visual()
 {
 	setUpdatesEnabled(false);
-	ui->visualButton->setEnabled(false);
-	ui->manualButton->setEnabled(true);
 	ui->manual->hide();
 	ui->visual->show();
 	setUpdatesEnabled(true);
@@ -123,8 +131,6 @@ void HsvChannelConfigWidget::visual()
 void HsvChannelConfigWidget::manual()
 {
 	setUpdatesEnabled(false);
-	ui->manualButton->setEnabled(false);
-	ui->visualButton->setEnabled(true);
 	ui->visual->hide();
 	ui->manual->show();
 	setUpdatesEnabled(true);

@@ -2,5 +2,7 @@
 	<qresource prefix="/">
 		<file>style/botui.qss</file>
 		<file>style/check.svg</file>
+		<file>style/switch-off.svg</file>
+		<file>style/switch-on.svg</file>
 	</qresource>
 </RCC>

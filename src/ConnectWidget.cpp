@@ -8,6 +8,8 @@
 #include "NetworkItemModel.h"
 #include "OtherNetworkWidget.h"
 #include "Device.h"
+#include "ListDelegate.h"
+#include "UiStandards.h"
 #include <QDebug>
 #include "Options.h"
 
@@ -18,10 +20,13 @@ ConnectWidget::ConnectWidget(Device *device, QWidget *parent)
 {
 	
 	ui->setupUi(this);
-	performStandardSetup(tr("Connect"));
+	performStandardSetup(tr("Join a network"));
+	UiStandards::setButtonIcon(ui->other, "plus");
+	UiStandards::setButtonIcon(ui->refresh, "sync-alt");
 	
 	m_model->setNetworks(NetworkManager::ref().accessPoints());
 	
+	ui->networks->setItemDelegate(new ListDelegate(this));
 	ui->networks->setModel(m_model);
 	ui->connect->setEnabled(true);
 	m_model->connect(&NetworkManager::ref(), SIGNAL(accessPointAdded(Network)),

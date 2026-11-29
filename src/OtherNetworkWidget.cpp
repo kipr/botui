@@ -9,6 +9,8 @@
 #include "Device.h"
 #include "NetworkManager.h"
 #include "KeyboardDialog.h"
+#include "UiStandards.h"
+#include <QButtonGroup>
 #include <QDebug>
 
 const static Network::Security securityChoices[] = {
@@ -25,14 +27,16 @@ OtherNetworkWidget::OtherNetworkWidget(Device *device, QWidget *parent)
 	m_password(new KeyboardDialog("Password", KeyboardDialog::Normal, this))
 {
 	ui->setupUi(this);
-	performStandardSetup(tr("Other Network"));
+	performStandardSetup(tr("Other network"));
+	m_security = UiStandards::setUpSegments(ui->security, { tr("None"), tr("WPA"), tr("WEP"), tr("Dynamic WEP") });
 	
 	ui->ssid->setInputProvider(m_ssid);
 	ui->password->setInputProvider(m_password);
 	
 	connect(ui->join, SIGNAL(clicked()), SLOT(join()));
-	connect(ui->security, SIGNAL(currentIndexChanged(int)),
-		SLOT(securityChanged(int)));
+	connect(m_security, &QButtonGroup::idToggled, this, [this](int id, bool checked) {
+		if(checked) securityChanged(id);
+	});
 	
 	securityChanged(0);
 }
@@ -49,7 +53,7 @@ void OtherNetworkWidget::fillNetworkInfo(const Network &network)
 {
 	ui->ssid->setText(network.ssid());
 	
-	// This does a reverse lookup of the QComboBox index for
+	// This does a reverse lookup of the security choice's index for
 	// a given security protocol. Maybe a map in the future?
 	int index = 0;
 	for(quint16 i = 0; i < 4; ++i) {
@@ -58,7 +62,7 @@ void OtherNetworkWidget::fillNetworkInfo(const Network &network)
 			break;
 		}
 	}
-	ui->security->setCurrentIndex(index);
+	m_security->button(index)->setChecked(true);
 	ui->password->setText(network.password());
 }
 
@@ -67,7 +71,7 @@ void OtherNetworkWidget::join()
 	Network configs;
 	configs.setSsid(ui->ssid->text());
 	configs.setMode(Network::Infrastructure);
-	configs.setSecurity(securityChoices[ui->security->currentIndex()]);
+	configs.setSecurity(securityChoices[m_security->checkedId()]);
 	configs.setPassword(ui->password->text());
 	foreach(const Network &nw, NetworkManager::ref().accessPoints())
 	{

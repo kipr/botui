@@ -41,8 +41,9 @@ RootWindow::RootWindow(QWidget *parent)
 	m_dialogLayer->installEventFilter(this);
 	m_dialogLayer->hide();
 
+	// Transparent but for the style sheet's scrim, like the dialog layer; the
+	// keyboard and number pad cover only part of it.
 	m_overlayLayer->setObjectName(QStringLiteral("inputOverlayLayer"));
-	m_overlayLayer->setAutoFillBackground(true);
 	m_overlayLayer->setPalette(contentPalette);
 	m_overlayLayer->hide();
 

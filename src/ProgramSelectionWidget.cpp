@@ -6,6 +6,7 @@
 #include "ProgramWidget.h"
 #include "Program.h"
 #include "ProgramsWidget.h"
+#include "UiStandards.h"
 #include <QDebug>
 
 ProgramSelectionWidget::ProgramSelectionWidget(Device *device, QWidget *parent)
@@ -16,8 +17,13 @@ ProgramSelectionWidget::ProgramSelectionWidget(Device *device, QWidget *parent)
 {
 	ui->setupUi(this);
 	m_menuBar->addHomeAndBackButtons();
-	m_menuBar->setTitle("Program Selection");
+	m_menuBar->setTitle(tr("Programs"));
 	layout()->setMenuBar(m_menuBar);
+
+	UiStandards::setUpTile(ui->runningProgram, UiStandards::ColumnTile, "play",
+		Program::instance()->name(), tr("Show its output and buttons."));
+	UiStandards::setUpTile(ui->otherPrograms, UiStandards::ColumnTile, "file-code",
+		tr("Other programs"), tr("Pick a different program to run."));
 	
 	connect(ui->runningProgram, SIGNAL(clicked()), SLOT(runningProgram()));
 	connect(ui->otherPrograms, SIGNAL(clicked()), SLOT(otherPrograms()));

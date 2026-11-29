@@ -138,9 +138,9 @@ change done:
    logs `SPI_IOC_MESSAGE` errors continuously, the battery reads empty, and
    About shows `??` for the version. Network actions do nothing, except that
    botui segfaults where `NetworkManager` uses the Wi-Fi device it never found:
-   on the Network settings screen, on About with Event Mode on, and at startup
-   with `MODE 1`. A screen that depends on those may misbehave before your
-   change too; compare with `master` before blaming it.
+   on About with Event Mode on, and at startup with `MODE 1`. A screen that
+   depends on those may misbehave before your change too; compare with
+   `master` before blaming it.
 3. Changes to behavior on the Wombat need testing on a Wombat: hardware,
    networking, updates, backups, and anything that runs a system command.
    Agents don't deploy to hardware. Tell the person you're working with what
@@ -265,11 +265,22 @@ The fonts are Atkinson Hyperlegible Next and Mono, under the licenses in
 `rc/fonts/`. `rc/style/botui.qss` is the style sheet for the whole app; style
 widgets there rather than with inline `setStyleSheet()` calls, and keep the
 palette in `main.cpp` in step with it. Reuse its shared rules before adding
-`#objectName` ones: a button's `variant` property (`primary`, `danger`,
-`run`) colors it, and `UiStandards::setUpTile()` makes a button a row or
-column tile with an icon. Its font rules override fonts set in
-`.ui` files and code, but only the properties they name, so `.ui` sizes still
-apply. Lists drawn by a `QItemDelegate` ignore its `::item` rules.
+`#objectName` ones. A button's `variant` property colors it: `primary` for a
+screen's main action, `run`, `danger` for filled red, and `destructive` for
+red text on actions that delete or reset. A `role` property styles frames
+and labels: a `card` frame holds a screen's content in `setting` rows, or
+`info` rows of a `key` and its `value` (`first` on the top row drops its
+divider), and labels take roles such as `title`, `name`, and `description`.
+`UiStandards::setUpTile()` makes a button a row or column tile with an icon,
+`setUpSegments()` makes a frame a row of choices and returns their
+`QButtonGroup`, and `setButtonIcon()` gives a button an icon in its text
+color. Rules that test a property aren't reapplied when it changes after the
+widget is shown; change it with `UiStandards::setStyleProperty()`. Its font
+rules override fonts set in `.ui` files and code, but only the properties
+they name, so `.ui` sizes still apply. Lists use `ListDelegate`, which draws
+an item's icon, its text, a detail line from `ListDelegate::DetailRole`, and
+a chevron if it has children. Lists drawn by a `QItemDelegate`, such as the
+sensor list, ignore the `::item` rules.
 
 ### Legacy code
 

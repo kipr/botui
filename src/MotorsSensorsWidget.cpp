@@ -1,6 +1,7 @@
 #include "MotorsSensorsWidget.h"
 #include "ui_MotorsSensorsWidget.h"
 #include "RootController.h"
+#include "UiStandards.h"
 #include <QDebug>
 #include "CameraLiveWidget.h"
 #include "ServosWidget.h"
@@ -14,6 +15,11 @@ MotorsSensorsWidget::MotorsSensorsWidget(Device *device, QWidget *parent)
 {
 	ui->setupUi(this);
 	performStandardSetup(tr("Motors & Sensors"));
+	UiStandards::setUpTile(ui->motors, UiStandards::RowTile, "sync-alt", tr("Motors"));
+	UiStandards::setUpTile(ui->servos, UiStandards::RowTile, "sliders-h", tr("Servos"));
+	UiStandards::setUpTile(ui->sensorGraph, UiStandards::RowTile, "chart-line", tr("Sensor Graph"));
+	UiStandards::setUpTile(ui->sensorList, UiStandards::RowTile, "list-ul", tr("Sensor List"));
+	UiStandards::setUpTile(ui->camera, UiStandards::RowTile, "camera", tr("Camera"));
 	
 	connect(ui->servos, SIGNAL(clicked()), SLOT(servos()));
 	connect(ui->motors, SIGNAL(clicked()), SLOT(motors()));

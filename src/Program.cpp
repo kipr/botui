@@ -26,7 +26,6 @@ bool Program::start(const QString &path, const QStringList &arguments, const QSt
 	m_process->setProcessEnvironment(env);
 	m_process->setProcessChannelMode(QProcess::MergedChannels);
 	connect(m_process, &QProcess::finished, this, &Program::processFinished);
-	connect(m_process, SIGNAL(readyRead()), SIGNAL(readyRead()));
 
 	m_process->start(path, arguments);
 	if (!m_process->waitForStarted())

@@ -19,10 +19,30 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QPalette>
+#include <QProxyStyle>
 #include <QSettings>
 #include <QStringList>
 #include <QTranslator>
 #include <QTimer>
+
+namespace
+{
+// A tap on a slider's track moves the handle there. Fusion would step it a
+// page toward the tap instead, which on a touchscreen feels like a missed tap.
+class TouchStyle : public QProxyStyle
+{
+public:
+	TouchStyle() : QProxyStyle("Fusion") {}
+
+	int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget,
+		QStyleHintReturn *returnData) const override
+	{
+		if (hint == SH_Slider_AbsoluteSetButtons)
+			return Qt::LeftButton;
+		return QProxyStyle::styleHint(hint, option, widget, returnData);
+	}
+};
+}
 
 int main(int argc, char* argv[])
 {
@@ -87,7 +107,7 @@ int main(int argc, char* argv[])
 	// Fusion draws whatever rc/style/botui.qss doesn't style from this palette,
 	// so keep the two in step. It must be set before RootWindow, which copies
 	// the Window color.
-	QApplication::setStyle("Fusion");
+	QApplication::setStyle(new TouchStyle);
 	QPalette palette;
 	palette.setColor(QPalette::Window, QColor(0xE3E6EA));
 	palette.setColor(QPalette::WindowText, QColor(0x07090B));

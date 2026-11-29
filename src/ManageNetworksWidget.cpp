@@ -8,6 +8,8 @@
 
 #include "NetworkManager.h"
 #include "NetworkItemModel.h"
+#include "ListDelegate.h"
+#include "UiStandards.h"
 
 #include <QItemSelectionModel>
 
@@ -18,7 +20,8 @@ ManageNetworksWidget::ManageNetworksWidget(Device *device, QWidget *parent)
 	m_model(new NetworkItemModel(this))
 {
 	ui->setupUi(this);
-	performStandardSetup(tr("Manage Networks"));
+	performStandardSetup(tr("Saved networks"));
+	UiStandards::setButtonIcon(ui->forget, "trash-alt");
 	
 	m_model->connect(&NetworkManager::ref(),
 		SIGNAL(networkAdded(Network)),
@@ -28,6 +31,7 @@ ManageNetworksWidget::ManageNetworksWidget(Device *device, QWidget *parent)
 		SIGNAL(networkForgotten(Network)),
 		SLOT(removeNetwork(Network)));
 	
+	ui->networks->setItemDelegate(new ListDelegate(this));
 	ui->networks->setModel(m_model);
 	
 	m_model->setNetworks(NetworkManager::ref().networks());

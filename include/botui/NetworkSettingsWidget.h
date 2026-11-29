@@ -10,6 +10,7 @@
 
 #include <QProcess>
 
+class QButtonGroup;
 class QTimer;
 
 namespace Ui
@@ -29,6 +30,7 @@ public:
 	void eventModeEnabledState();
 	void eventModeDisabledState();
 	QString getConnectionConfig();
+	void setMode(int mode);
 
 public slots:
 	void connect();
@@ -43,6 +45,8 @@ private slots:
 	 void onStateChanged(const QString &oldBand, const QString &newBand, int oldChannel, int newChannel);
 private:
 	Ui::NetworkSettingsWidget *ui;
+	QButtonGroup *m_modes;
+	QButtonGroup *m_bands;
 	QTimer *enableCoolOffTimer;
 	QProcess proc;
 };

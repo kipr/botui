@@ -1,26 +1,15 @@
 #ifndef KEYBUTTON_H
 #define KEYBUTTON_H
 
-#include <QAbstractButton>
+#include <QPushButton>
 
-class KeyButton : public QAbstractButton
+// A key on the on-screen keyboard or number pad. Keys never take focus, so
+// the field being typed into keeps its cursor.
+class KeyButton : public QPushButton
 {
 Q_OBJECT
 public:
-	KeyButton(const QString& firstlabel, const QString& secondLabel, QWidget *parent = 0);
-
-	bool isSwitched() const;
-
-public slots:
-	void switchLabel();
-
-protected:
-	void paintEvent(QPaintEvent *);
-
-private:
-	QString m_firstLabel;
-	QString m_secondLabel;
-	bool m_switched;
+	explicit KeyButton(const QString &text, QWidget *parent = 0);
 };
 
 #endif // KEYBUTTON_H

@@ -14,7 +14,7 @@ DeveloperListWidget::DeveloperListWidget(Device* device, QWidget* parent)
         ui(new Ui::DeveloperListWidget)
 {
     ui->setupUi(this);
-    performStandardSetup(tr("Developer List"));
+    performStandardSetup(tr("Developers"));
 } 
 
 DeveloperListWidget::~DeveloperListWidget()

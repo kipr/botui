@@ -14,6 +14,8 @@
 #include "NetworkManager.h"
 #include "SystemUtils.h"
 #include "MessageDialog.h"
+#include "UiStandards.h"
+#include <QButtonGroup>
 #include <QTimer>
 #include <QDebug>
 #include <QProcess>
@@ -28,7 +30,11 @@ NetworkSettingsWidget::NetworkSettingsWidget(Device *device, QWidget *parent)
 		: StandardWidget(device, parent), ui(new Ui::NetworkSettingsWidget), enableCoolOffTimer(new QTimer(this))
 {
 	ui->setupUi(this);
-	performStandardSetup(tr("Network Settings"));
+	performStandardSetup(tr("Network"));
+	m_modes = UiStandards::setUpSegments(ui->mode, { tr("Access point"), tr("Client"), tr("Off") });
+	m_bands = UiStandards::setUpSegments(ui->band, { tr("2.4 GHz"), tr("5 GHz") });
+	UiStandards::setButtonIcon(ui->ConnectButton, "wifi");
+	UiStandards::setButtonIcon(ui->ManageButton, "lock");
 
 	bool initializeEventState = NetworkManager::ref().eventModeState();
 
@@ -48,12 +54,18 @@ NetworkSettingsWidget::NetworkSettingsWidget(Device *device, QWidget *parent)
 
 	QObject::connect(ui->ConnectButton, SIGNAL(clicked()), SLOT(connect()));
 	QObject::connect(ui->ManageButton, SIGNAL(clicked()), SLOT(manage()));
-	QObject::connect(ui->toggleSwitch, SIGNAL(stateChanged(int)), this, SLOT(toggleChanged()));
+	QObject::connect(m_bands, &QButtonGroup::idToggled, this, [this](int, bool checked) {
+		if (checked)
+			toggleChanged();
+	});
 	QObject::connect(&NetworkManager::ref(),
 									 &NetworkManager::stateChangedBandBouncer,
 									 this,
 									 &NetworkSettingsWidget::onStateChanged);
-	NetworkManager::ref().connect(ui->connectionModeSelect, SIGNAL(currentIndexChanged(int)), this, SLOT(indexChanged(int)));
+	QObject::connect(m_modes, &QButtonGroup::idToggled, this, [this](int id, bool checked) {
+		if (checked)
+			indexChanged(id);
+	});
 
 	ui->ConnectButton->setVisible(true);
 	ui->ManageButton->setVisible(true);
@@ -70,11 +82,8 @@ NetworkSettingsWidget::NetworkSettingsWidget(Device *device, QWidget *parent)
 void NetworkSettingsWidget::eventModeEnabledState()
 {
 	// Basically, turn off all interactive widgets
-	ui->connectionModeSelect->clear();
-	ui->connectionModeSelect->addItems({"Event Mode"});
-	ui->connectionModeSelect->setEnabled(true);
-	ui->connectionModeSelect->setCurrentIndex(0);
-	ui->toggleSwitch->setEnabled(false);
+	ui->mode->setVisible(false);
+	ui->band->setEnabled(false);
 
 	ui->ConnectButton->setEnabled(false);
 	ui->ManageButton->setEnabled(false);
@@ -94,32 +103,26 @@ void NetworkSettingsWidget::eventModeDisabledState()
 
 	if (RASPBERRYPI_TYPE_SETTINGS == "3B+") // if RaspberryPi is 3B+
 	{
-		ui->TwoFourGHZLabel->setEnabled(true); // Enable 2.4GHz label
-		ui->FiveGHZLabel->setEnabled(true);	 // Enable 5GHz label
 		if (INITIAL_CONNECTION_CONFIG.contains("band=a")) // If currently on 5GHz band
 		{
-			ui->toggleSwitch->setChecked(true); // 5GHz toggle side
-			ui->toggleSwitch->setEnabled(true); // If 3B+, can switch between 2.4GHz and 5GHz
+			m_bands->button(1)->setChecked(true);
+			ui->band->setEnabled(true); // If 3B+, can switch between 2.4GHz and 5GHz
 		}
 		else if (INITIAL_CONNECTION_CONFIG.contains("band=bg"))
 		{
-			ui->toggleSwitch->setChecked(false); // 2.4GHz toggle side
-			ui->toggleSwitch->setEnabled(true);	 // If 3B+, can switch between 2.4GHz and 5GHz
+			m_bands->button(0)->setChecked(true);
+			ui->band->setEnabled(true);	 // If 3B+, can switch between 2.4GHz and 5GHz
 		}
 	}
 
 	else if (RASPBERRYPI_TYPE_SETTINGS == "3B")
 	{
-		ui->toggleSwitch->setChecked(false); // 2.4GHz toggle side
-		ui->toggleSwitch->setEnabled(false); // If 3B, can only use 2.4GHz
-		ui->TwoFourGHZLabel->setEnabled(false); //Grey out 2.4GHz label
-		ui->FiveGHZLabel->setEnabled(false); //Grey out 5GHz label
+		m_bands->button(0)->setChecked(true);
+		ui->band->setEnabled(false); // If 3B, can only use 2.4GHz
 	}
 
-	ui->connectionModeSelect->clear();
-	ui->connectionModeSelect->addItems({"AP Mode", "Client Mode", "Wifi Off"});
-	ui->connectionModeSelect->setCurrentIndex(0);
-	ui->connectionModeSelect->setEnabled(true);
+	ui->eventModeNotice->setVisible(false);
+	m_modes->button(0)->setChecked(true);
 }
 
 QString NetworkSettingsWidget::getRaspberryPiType()
@@ -183,20 +186,18 @@ void NetworkSettingsWidget::toggleChanged()
 {
 
 	// StandardWidget::disableMenuBar();
-	ui->toggleSwitch->setEnabled(false);
+	ui->band->setEnabled(false);
 	QString currentConfig = NetworkManager::ref().getAPConnectionConfig();
 	QString newBand;
 	int newChannel;
 	qDebug() << "toggle changed";
 	qDebug() << "Current Config after toggle click: " << currentConfig;
 
-	// Puts the toggle back, blocked so it doesn't call toggleChanged() again.
-	// setChecked() during the click wouldn't update the state QCheckBox last
-	// reported, so the next tap wouldn't emit stateChanged().
-	const auto setToggle = [this](Qt::CheckState state)
+	// Puts the band back, blocked so it doesn't call toggleChanged() again.
+	const auto setBand = [this](int band)
 	{
-		const QSignalBlocker blocker(ui->toggleSwitch);
-		ui->toggleSwitch->setCheckState(state);
+		const QSignalBlocker blocker(m_bands);
+		m_bands->button(band)->setChecked(true);
 	};
 
 	if (currentConfig.contains("band=a")) // Currently set to 5GHz band
@@ -207,8 +208,8 @@ void NetworkSettingsWidget::toggleChanged()
 		{
 
 			StandardWidget::enableMenuBar();
-			setToggle(Qt::Checked); // Keep on 5GHz toggle side
-			ui->toggleSwitch->setEnabled(true);
+			setBand(1); // Keep on 5GHz
+			ui->band->setEnabled(true);
 
 			return;
 		}
@@ -224,8 +225,8 @@ void NetworkSettingsWidget::toggleChanged()
 		{
 
 			StandardWidget::enableMenuBar();
-			setToggle(Qt::Unchecked); // Keep on 2.4GHz toggle side
-			ui->toggleSwitch->setEnabled(true);
+			setBand(0); // Keep on 2.4GHz
+			ui->band->setEnabled(true);
 
 			return;
 		}
@@ -235,8 +236,8 @@ void NetworkSettingsWidget::toggleChanged()
 	else // No AP connection to change, e.g. one was never created
 	{
 		qWarning() << "No Wifi band in the AP config; not changing it.";
-		setToggle(ui->toggleSwitch->isChecked() ? Qt::Unchecked : Qt::Checked);
-		ui->toggleSwitch->setEnabled(true);
+		setBand(m_bands->checkedId() == 1 ? 0 : 1);
+		ui->band->setEnabled(true);
 		return;
 	}
 
@@ -252,7 +253,7 @@ void NetworkSettingsWidget::onStateChanged(const QString &oldBand, const QString
 	if ((oldBand != newBand) || (oldChannel != newChannel))
 	{
 
-		ui->toggleSwitch->setEnabled(true); // Re-enable the toggle switch
+		ui->band->setEnabled(true); // Re-enable the band
 		StandardWidget::enableMenuBar();
 
 		qDebug() << "Wifi band change completed.";
@@ -351,7 +352,7 @@ void NetworkSettingsWidget::updateInformation()
 
 	if (!on) // wifi is off
 	{
-		ui->connectionModeSelect->setCurrentText("Wifi Off");
+		setMode(2);
 		ui->state->setText("OFF");
 		ui->ssid->setText(" ");
 		ui->ip->setText(" ");
@@ -362,14 +363,14 @@ void NetworkSettingsWidget::updateInformation()
 
 		if (NetworkManager::ref().currentActiveConnectionName() != NetworkManager::ref().getAPName()) // if current mode isn't AP
 		{
-			ui->connectionModeSelect->setCurrentIndex(1);
+			setMode(1);
 			ui->state->setText(on ? tr("ON") : tr("OFF"));
 			ui->ssid->setText(NetworkManager::ref().currentActiveConnectionName());
 			ui->ip->setText(NetworkManager::ref().ip4Address());
 		}
 		else // if current mode is AP
 		{
-			ui->connectionModeSelect->setCurrentIndex(0);
+			setMode(0);
 			ui->state->setText(on ? tr("ON") : tr("OFF"));
 			ui->ssid->setText(NetworkManager::ref().currentActiveConnectionName());
 			ui->ip->setText(NetworkManager::ref().ip4Address());
@@ -380,6 +381,13 @@ void NetworkSettingsWidget::updateInformation()
 	Network active = NetworkManager::ref().active();
 
 	ui->security->setText(active.securityString());
+}
+
+// Event Mode keeps Wi-Fi off and hides the mode, so it isn't changed then.
+void NetworkSettingsWidget::setMode(int mode)
+{
+	if (!ui->mode->isHidden())
+		m_modes->button(mode)->setChecked(true);
 }
 
 void NetworkSettingsWidget::stateChanged(const NetworkManager::State &newState, const NetworkManager::State &oldState)

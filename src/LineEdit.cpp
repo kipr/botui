@@ -61,9 +61,13 @@ void LineEdit::paintEvent(QPaintEvent *e)
 	p.setPen(QColor(127, 127, 127));
 	p.setFont(font());
 	static const int offset = 5;
+	const QString hint = !isEnabled() ? tr("Disabled", "Text for disabled line edit") : tr("Tap to Edit...", "Text for enabled line edit");
+	// A field too narrow for the hint, such as a digit of the serial number,
+	// is left empty.
+	if(p.fontMetrics().horizontalAdvance(hint) > width() - offset) return;
 	const bool right = alignment() == Qt::AlignRight;
 	p.drawText(QRect(right ? offset : 0, 0, width() - offset, height()),
-		!isEnabled() ? tr("Disabled", "Text for disabled line edit") : tr("Tap to Edit...", "Text for enabled line edit"),
+		hint,
 		QTextOption(Qt::AlignAbsolute | (right ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter));
 }
 
