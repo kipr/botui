@@ -88,7 +88,11 @@
             <property name="styleSheet">
              <string notr="true">QCheckBox::indicator{
 	margin-left:13%;
-	margin-right:7%
+	margin-right:7%;
+	width:74px;
+	height:42px;
+	border:none;
+	background:transparent;
 }
 
 QCheckBox::indicator:checked{

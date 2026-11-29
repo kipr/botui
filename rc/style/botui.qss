@@ -1,0 +1,264 @@
+/*
+ * botui's theme, drawn on Qt's Fusion style. main.cpp sets a palette with the
+ * same colors for whatever this sheet doesn't style.
+ *
+ * The colors were checked for contrast under bright gym lighting and for
+ * red-green color blindness; recheck both before changing one. Blue marks
+ * what is selected or the main action, green marks what is on or running,
+ * and red marks stopping or deleting.
+ *
+ * Style sheets have no opacity, shadows or letter spacing, so disabled
+ * controls get their own colors and selection is drawn as a border.
+ */
+
+/*
+ * The .ui files name fonts the Wombat doesn't have (Segoe Script, Noto Sans,
+ * Courier New). A style sheet font replaces only the properties it sets, so
+ * each widget keeps its own size.
+ */
+* {
+  font-family: "Atkinson Hyperlegible Next";
+}
+
+ConsoleWidget,
+EditorWidget QTextEdit {
+  font-family: "Atkinson Hyperlegible Mono";
+}
+
+QPushButton {
+  background-color: #FFFFFF;
+  color: #07090B;
+  border: 1px solid #B7BFC9;
+  border-radius: 12px;
+  padding: 6px 16px;
+  font-weight: 700;
+  outline: none;
+}
+
+QPushButton:pressed {
+  background-color: #DCE5FA;
+  border-color: #93ACE8;
+}
+
+QPushButton:checked {
+  background-color: #1D4FCC;
+  border-color: #1D4FCC;
+  color: #FFFFFF;
+}
+
+QPushButton:checked:pressed {
+  background-color: #173FA3;
+  border-color: #173FA3;
+}
+
+QPushButton:disabled {
+  background-color: #F1F3F5;
+  color: #5F6873;
+  border: 1px dashed #B7BFC9;
+}
+
+/* The header bar is black; its buttons need a visible edge to read as buttons. */
+MenuBar QPushButton {
+  background-color: #3A4049;
+  color: #FFFFFF;
+  border: 2px solid #6B7480;
+  border-radius: 10px;
+  padding: 0 16px;
+  min-height: 44px;
+  font-size: 18px;
+}
+
+MenuBar QPushButton:pressed {
+  background-color: #525A65;
+  border-color: #6B7480;
+}
+
+MenuBar QPushButton:disabled {
+  background-color: #000000;
+  color: #9AA3AE;
+  border: 2px dashed #525A65;
+}
+
+QLineEdit,
+QSpinBox,
+QComboBox {
+  background-color: #FFFFFF;
+  color: #07090B;
+  border: 2px solid #B7BFC9;
+  border-radius: 10px;
+  padding: 6px 12px;
+  selection-background-color: #1D4FCC;
+  selection-color: #FFFFFF;
+}
+
+QLineEdit:focus,
+QSpinBox:focus,
+QComboBox:focus {
+  border-color: #1D4FCC;
+}
+
+QLineEdit:disabled,
+QSpinBox:disabled,
+QComboBox:disabled {
+  background-color: #F1F3F5;
+  color: #5F6873;
+  border-style: dashed;
+}
+
+QComboBox {
+  padding-right: 44px;
+}
+
+QComboBox::drop-down {
+  subcontrol-origin: padding;
+  subcontrol-position: center right;
+  width: 40px;
+  border: none;
+}
+
+QComboBox::down-arrow {
+  image: url(:/icons/fontawesome/solid/icons/fontawesome/solid/angle-down.svg);
+  width: 14px;
+  height: 22px;
+}
+
+QTextEdit,
+QPlainTextEdit {
+  background-color: #FFFFFF;
+  color: #07090B;
+  border: 1px solid #B7BFC9;
+  border-radius: 12px;
+  padding: 6px;
+  selection-background-color: #1D4FCC;
+  selection-color: #FFFFFF;
+}
+
+ConsoleWidget {
+  background-color: #000000;
+  color: #E8ECF0;
+  border: none;
+  padding: 8px 12px;
+}
+
+QAbstractItemView {
+  background-color: #FFFFFF;
+  color: #07090B;
+  border: 1px solid #B7BFC9;
+  border-radius: 14px;
+  selection-background-color: #DCE5FA;
+  selection-color: #07090B;
+  outline: none;
+}
+
+QListView::item {
+  min-height: 56px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-bottom: 1px solid #D6DBE1;
+}
+
+QListView::item:selected {
+  background-color: #DCE5FA;
+  color: #07090B;
+  border: 2px solid #1D4FCC;
+}
+
+QCheckBox {
+  spacing: 12px;
+  outline: none;
+}
+
+/* The switches on About and Network settings are images; their own style
+   sheets undo this frame. */
+QCheckBox::indicator {
+  width: 32px;
+  height: 32px;
+  background-color: #FFFFFF;
+  border: 2px solid #6B7480;
+  border-radius: 8px;
+}
+
+QCheckBox::indicator:checked {
+  background-color: #12703E;
+  border-color: #12703E;
+  image: url(:/style/check.svg);
+}
+
+QCheckBox:disabled {
+  color: #5F6873;
+}
+
+QCheckBox::indicator:disabled {
+  background-color: #F1F3F5;
+  border: 2px dashed #B7BFC9;
+}
+
+QTabWidget::pane {
+  background-color: #FFFFFF;
+  border: 1px solid #B7BFC9;
+  border-radius: 14px;
+}
+
+QTabBar::tab {
+  background-color: #F1F3F5;
+  color: #07090B;
+  border: 1px solid #B7BFC9;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  margin: 0 6px 6px 0;
+  font-weight: 700;
+}
+
+QTabBar::tab:selected {
+  background-color: #1D4FCC;
+  border-color: #1D4FCC;
+  color: #FFFFFF;
+}
+
+/* Wide enough to drag with a finger on a resistive panel; only the middle is drawn. */
+QScrollBar:vertical {
+  width: 28px;
+  background: transparent;
+  border: none;
+  margin: 0;
+}
+
+QScrollBar:horizontal {
+  height: 28px;
+  background: transparent;
+  border: none;
+  margin: 0;
+}
+
+QScrollBar::handle {
+  background-color: #6B7480;
+  border: 8px solid transparent;
+  border-radius: 14px;
+  background-clip: padding;
+}
+
+QScrollBar::handle:vertical {
+  min-height: 40px;
+}
+
+QScrollBar::handle:horizontal {
+  min-width: 40px;
+}
+
+QScrollBar::add-line,
+QScrollBar::sub-line {
+  width: 0;
+  height: 0;
+  border: none;
+  background: none;
+}
+
+QScrollBar::add-page,
+QScrollBar::sub-page {
+  background: none;
+}
+
+QStatusBar::item {
+  border: none;
+}

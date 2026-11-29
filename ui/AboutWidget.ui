@@ -449,7 +449,12 @@
                  </size>
                 </property>
                 <property name="styleSheet">
-                 <string notr="true">
+                 <string notr="true">QCheckBox::indicator{
+	width:74px;
+	height:42px;
+	border:none;
+	background:transparent;
+}
 
 QCheckBox::indicator:checked{
 	image:url(&quot;://qml/right.png&quot;);

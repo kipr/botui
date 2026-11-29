@@ -1,0 +1,6 @@
+<RCC>
+	<qresource prefix="/">
+		<file>style/botui.qss</file>
+		<file>style/check.svg</file>
+	</qresource>
+</RCC>

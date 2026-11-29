@@ -69,6 +69,7 @@ set(QRC_FILES
 	${RC}/construction.qrc
 	${RC}/qml.qrc
 	${RC}/fonts.qrc
+	${RC}/style.qrc
 	${RC}/target.qrc
 )
 

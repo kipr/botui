@@ -43,8 +43,7 @@ SensorListWidget::SensorListWidget(Device *device, QWidget *parent)
 	ui->setupUi(this);
 	
 	performStandardSetup(tr("Sensor List"));
-        setStyleSheet("QScrollBar:vertical {border: 2px solid grey;background:grey ;width: 100px; margin: 22px 0 22px 0; } QScrollBar::handle:vertical { border: 2px solid grey;background: white; min-height: 20px; } QScrollBar::add-line:vertical { border: 2px solid grey;background: #32CC99; height: 20px; subcontrol-position: bottom; subcontrol-origin: margin; } QScrollBar::sub-line:vertical {border: 2px solid grey; background: #32CC99; height: 20px; subcontrol-position: top; subcontrol-origin: margin; } QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical { border: 2px solid grey;width: 3px; height: 3px; background: white; }QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {border: 2px solid grey; background: none;}");
-	
+
 	ui->sensors->setModel(_model);
   	ui->sensors->setItemDelegate(new SensorItemDelegate(_model, this));
 	/*QHeaderView *verticalHeader = sensors->verticalHeader();

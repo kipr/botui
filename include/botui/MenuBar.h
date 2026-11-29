@@ -6,7 +6,6 @@
 
 class QLabel;
 class QHBoxLayout;
-class StopButtonWidget;
 class Device;
 class Program;
 
@@ -37,7 +36,6 @@ private:
 	
 	QLabel *m_title;
 	Program *m_program;
-	StopButtonWidget *m_stopButton;
 
 	QHBoxLayout *m_layout;
 };

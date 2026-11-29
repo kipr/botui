@@ -1,7 +1,9 @@
 <RCC>
 	<qresource prefix="/">
-		<file>fonts/DejaVuSans-ExtraLight.ttf</file>
-		<file>fonts/DejaVuSans.ttf</file>
-		<file>fonts/DejaVuSansMono.ttf</file>
+		<file>fonts/AtkinsonHyperlegibleNext-Regular.ttf</file>
+		<file>fonts/AtkinsonHyperlegibleNext-SemiBold.ttf</file>
+		<file>fonts/AtkinsonHyperlegibleNext-Bold.ttf</file>
+		<file>fonts/AtkinsonHyperlegibleMono-Regular.ttf</file>
+		<file>fonts/AtkinsonHyperlegibleMono-Bold.ttf</file>
 	</qresource>
 </RCC>

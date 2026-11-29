@@ -2,7 +2,6 @@
 #include "ui_GuiSettingsWidget.h"
 
 #include "ArrayHelpers.h"
-#include "MechanicalStyle.h"
 #include "Device.h"
 #include "RootController.h"
 #include "ScreenInversion.h"

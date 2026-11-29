@@ -153,9 +153,10 @@ On a Wombat, botui runs as the system service `botui.service` from
 
 ### Startup and navigation
 
-`main.cpp` installs the custom `MechanicalStyle`, loads a translation if one
-is set, creates the `Wombat::Device`, starts `NetworkManager` and
-`KovanSerialBridge`, and presents `HomeWidget`.
+`main.cpp` loads a translation if one is set, applies the theme (Qt's Fusion
+style, an app palette, the bundled fonts, and `rc/style/botui.qss`), creates
+the `Wombat::Device`, starts `NetworkManager` and `KovanSerialBridge`, and
+presents `HomeWidget`.
 
 Every screen is a separate top-level widget. `RootController` (a singleton)
 keeps them on a stack: `presentWidget()` pushes a screen, fixes it at 800×480,
@@ -252,6 +253,13 @@ resolve to a doubled path because the `.qrc` prefix repeats the directory:
 files are the lock and loading screens. The `ts/` translations aren't
 compiled: `QM_FILES` is never set, so the build installs no `.qm` files to
 `/etc/botui/locale`.
+
+The fonts are Atkinson Hyperlegible Next and Mono, under the licenses in
+`rc/fonts/`. `rc/style/botui.qss` is the style sheet for the whole app; style
+widgets there rather than with inline `setStyleSheet()` calls, and keep the
+palette in `main.cpp` in step with it. Its font rules override fonts set in
+`.ui` files and code, but only the properties they name, so `.ui` sizes still
+apply. Lists drawn by a `QItemDelegate` ignore its `::item` rules.
 
 ### Legacy code
 

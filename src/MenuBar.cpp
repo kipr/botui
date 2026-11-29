@@ -7,13 +7,11 @@
 #include <QLabel>
 #include <QHBoxLayout>
 #include <QPushButton>
-#include "StopButtonWidget.h"
 
 MenuBar::MenuBar(Program *program, QWidget *parent)
         : QWidget(parent)
         , m_title(new QLabel("", 0))
         , m_program(program)
-        , m_stopButton(new StopButtonWidget(m_program))
         , m_layout(new QHBoxLayout(this))
 {
         init();
@@ -23,7 +21,6 @@ MenuBar::MenuBar(QWidget *parent)
         : QWidget(parent)
         , m_title(new QLabel("", 0))
         , m_program(Program::instance())
-        , m_stopButton(new StopButtonWidget(m_program))
         , m_layout(new QHBoxLayout(this))
 {
         init();
@@ -81,12 +78,7 @@ void MenuBar::init()
         palette.setColor(m_title->foregroundRole(), Qt::white);
         m_title->setPalette(palette);
         // setCornerWidget(m_title);
-        //m_stopButton->setMinimumSize(10, 22);
-        //m_stopButton->resize(50, 22);
-        //m_stopButton->setMaximumSize(100, 22);
-        setStyleSheet("QPushButton { height:35px;font-size: 30px; }");//Delete this if error
         //QAction *stopButton = addAction(UiStandards::stopString());
-        m_program->connect(m_stopButton, SIGNAL(clicked()), SLOT(stop()));
         // setTitle("Untitled")
 }
 
