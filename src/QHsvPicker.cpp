@@ -48,9 +48,12 @@ const QColor &QHsvPicker::min() const
 	return m_min;
 }
 
+// How far from a corner a tap still grabs it. It's fixed rather than scaled
+// to the picker, which is tall enough now that scaled corners covered the
+// selection they adjust.
 unsigned QHsvPicker::dragHintRadius() const
 {
-	return std::min(width(), height()) / 8;
+	return 22;
 }
 
 void QHsvPicker::paintEvent(QPaintEvent *)
@@ -237,8 +240,8 @@ bool QHsvPicker::isDragRange(const QPoint &mouse, const QPoint &p) const
 void QHsvPicker::drawDragHint(QPainter &painter, const QPoint &p, const QColor &c, const bool &active) const
 {
 	painter.setPen(c);
-	int r = dragHintRadius();
-	if(active) r *= 2;
+	// Drawn smaller than the area that grabs it, so the selection stays visible.
+	const int r = active ? 14 : 9;
 	painter.setBrush(active
 		? QColor(c.red(), c.green(), c.blue(), 127)
 		: QColor(c.red(), c.green(), c.blue(), 50));
