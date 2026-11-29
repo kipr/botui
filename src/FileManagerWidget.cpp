@@ -5,15 +5,13 @@
 #include "MenuBar.h"
 #include "RootController.h"
 #include "FileUtils.h"
-#include "AreYouSureDialog.h"
-#include "NotYetImplementedDialog.h"
+#include "MessageDialog.h"
 #include "Clipboard.h"
 #include "FileActions.h"
 #include "Device.h"
 #include <QFileSystemModel>
 #include <QFile>
 #include <QDebug>
-#include <QMessageBox>
 #include <QProcess>
 #include <iostream>
 #include <fstream>
@@ -101,7 +99,7 @@ void FileManagerWidget::copy()
 
 void FileManagerWidget::paste()
 {
-	NotYetImplementedDialog::nyi();
+	MessageDialog::inform(tr("Not available yet"), tr("Pasting isn't available yet."));
 	return;
 
 	const QString from = Clipboard::ref().contents().toString();
@@ -111,12 +109,11 @@ void FileManagerWidget::paste()
 	{
 		if (QFileInfo(to).dir().exists(QFileInfo(from).fileName()))
 		{
-			AreYouSureDialog confirm;
-			confirm.setDescription(tr("The directory %1 already exists. Pasting %2 will overwrite %1.")
-									   .arg(QFileInfo(from).fileName())
-									   .arg(from));
-			int ret = RootController::ref().presentDialog(&confirm);
-			if (ret == QDialog::Rejected)
+			if (!MessageDialog::confirm(tr("Replace %1?").arg(QFileInfo(from).fileName()),
+										tr("The directory %1 already exists. Pasting %2 will overwrite %1.")
+											.arg(QFileInfo(from).fileName())
+											.arg(from),
+										tr("Replace"), QStringLiteral("danger")))
 				return;
 			FileUtils::rm(QFileInfo(to).dir().filePath(QFileInfo(from).fileName()));
 		}
@@ -134,7 +131,11 @@ void FileManagerWidget::remove()
 		return;
 	const QString to = m_fs->filePath(indexes[0]);
 
-	if (QMessageBox::question(this, "Delete Folder?", tr("You are about to permanently delete %1. \n\nContinue?").arg(QFileInfo(to).fileName()), QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+	const QFileInfo target(to);
+	if (!MessageDialog::confirm(tr("Delete %1?").arg(target.fileName()),
+								target.isDir() ? tr("Everything inside the folder is deleted too. This can't be undone.")
+											   : tr("This can't be undone."),
+								tr("Delete"), QStringLiteral("danger")))
 		return;
 	else
 	{

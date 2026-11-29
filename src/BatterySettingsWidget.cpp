@@ -1,11 +1,11 @@
 #include "BatterySettingsWidget.h"
 #include "ui_BatterySettingsWidget.h"
 
-#include <QMessageBox>
 #include <QDebug>
 
 #include "Device.h"
 #include "SettingsProvider.h"
+#include "MessageDialog.h"
 
 #define BATTERY_TYPE_KEY "battery_type"
 #define BATTERY_WARNING_ENABLED "battery_warning_enabled"
@@ -66,7 +66,9 @@ void BatterySettingsWidget::typeChanged(int type)
   
   // Make sure user ACTUALLY wants to change the type
   const QString typeName = ui->batteryType->currentText();
-  if(QMessageBox::question(this, "Change battery type?", QString("Are you sure you have a %1 battery?").arg(typeName), QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+  if(!MessageDialog::confirm(tr("Change the battery type to %1?").arg(typeName),
+                             tr("The battery level is worked out from the type, so pick the one you have."),
+                             tr("Change")))
   {
     ui->batteryType->setCurrentIndex(m_currType);
     return;

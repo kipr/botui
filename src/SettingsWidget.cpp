@@ -5,7 +5,6 @@
 #include "Device.h"
 #include "Calibrate.h"
 #include "Options.h"
-#include "NotYetImplementedDialog.h"
 
 #include "ChannelConfigurationsWidget.h"
 #include "LanguageWidget.h"

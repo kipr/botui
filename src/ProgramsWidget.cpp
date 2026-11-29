@@ -1,7 +1,7 @@
 #include "ProgramsWidget.h"
 #include "ui_ProgramsWidget.h"
 #include "MenuBar.h"
-#include "AreYouSureDialog.h"
+#include "MessageDialog.h"
 #include "RootController.h"
 #include "EditorWidget.h"
 #include "Config.h"
@@ -21,7 +21,6 @@
 #include <QItemDelegate>
 #include <QThreadPool>
 #include <QTimer>
-#include <QMessageBox>
 #include <QDebug>
 
 class ItemDelegate : public QItemDelegate
@@ -118,7 +117,7 @@ void ProgramsWidget::run()
 	qDebug() << name;
 	if (!projDir.exists("bin/botball_user_program"))
 	{
-		QMessageBox::warning(this, tr("No Executable"), tr("No executable exists for the selected proejct."));
+		MessageDialog::inform(tr("Nothing to run"), tr("%1 hasn't been compiled. Compile it in the KIPR IDE first.").arg(name));
 		return;
 	}
 

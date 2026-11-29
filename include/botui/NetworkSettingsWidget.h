@@ -9,7 +9,6 @@
 #include "NetworkManager.h"
 
 #include <QProcess>
-#include <QMessageBox>
 
 class QTimer;
 
@@ -46,7 +45,6 @@ private:
 	Ui::NetworkSettingsWidget *ui;
 	QTimer *enableCoolOffTimer;
 	QProcess proc;
-	QMessageBox *msgBox;
 };
 
 #endif

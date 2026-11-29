@@ -8,6 +8,7 @@
 #include <QDialog>
 #include <QEventLoop>
 #include <QMetaObject>
+#include <QPointer>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QSizePolicy>
@@ -58,21 +59,34 @@ void RootController::presentQml(const QUrl &url)
 
 int RootController::presentDialog(QDialog *dialog)
 {
-	if (!dialog)
+	if (!dialog || !m_window)
 		return QDialog::Rejected;
 	if (m_activeInput) {
 		qWarning() << "Cannot present a dialog while an input overlay is active";
 		return QDialog::Rejected;
 	}
 
-	if (!dialog->parentWidget() && currentWidget())
-		dialog->setParent(currentWidget(), Qt::Dialog);
+	// The dialog becomes a child of the window instead of a window of its own,
+	// so it opens over the dimmed screen and under the keyboard, and the
+	// compositor never places or decorates it. A local loop stands in for
+	// exec(), whose modality only applies to windows.
+	const QPointer<QDialog> guard(dialog);
+	QWidget *originalParent = dialog->parentWidget();
+	dialog->setParent(m_window->dialogLayer());
 
 	const bool wasDismissable = m_dismissable;
 	setDismissable(false);
-	const int result = dialog->exec();
+	QEventLoop eventLoop;
+	connect(dialog, &QDialog::finished, &eventLoop, &QEventLoop::quit);
+	connect(dialog, &QObject::destroyed, &eventLoop, &QEventLoop::quit);
+	m_window->showDialog(dialog);
+	eventLoop.exec();
 	setDismissable(wasDismissable);
-	return result;
+
+	if (!guard)
+		return QDialog::Rejected;
+	dialog->setParent(originalParent);
+	return dialog->result();
 }
 
 void RootController::presentWidget(QWidget *widget)

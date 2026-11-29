@@ -51,6 +51,42 @@ QPushButton:checked:pressed {
   border-color: #173FA3;
 }
 
+/* Buttons set a variant for the main action (primary), stopping or deleting
+   (danger), and starting a program (run). These come before :disabled so a
+   disabled button still looks disabled. */
+QPushButton[variant="primary"] {
+  background-color: #1D4FCC;
+  border-color: #1D4FCC;
+  color: #FFFFFF;
+}
+
+QPushButton[variant="primary"]:pressed {
+  background-color: #173FA3;
+  border-color: #173FA3;
+}
+
+QPushButton[variant="danger"] {
+  background-color: #C42323;
+  border-color: #C42323;
+  color: #FFFFFF;
+}
+
+QPushButton[variant="danger"]:pressed {
+  background-color: #9F1B1B;
+  border-color: #9F1B1B;
+}
+
+QPushButton[variant="run"] {
+  background-color: #12703E;
+  border-color: #12703E;
+  color: #FFFFFF;
+}
+
+QPushButton[variant="run"]:pressed {
+  background-color: #0D5730;
+  border-color: #0D5730;
+}
+
 QPushButton:disabled {
   background-color: #F1F3F5;
   color: #5F6873;
@@ -99,22 +135,12 @@ MenuBar QPushButton#back {
 }
 
 MenuBar QPushButton#stop {
-  background-color: #C42323;
   padding: 0 20px 0 18px;
   font-size: 20px;
 }
 
-MenuBar QPushButton#stop:pressed {
-  background-color: #9F1B1B;
-}
-
 MenuBar QPushButton#runAgain {
-  background-color: #12703E;
   padding: 0 18px 0 16px;
-}
-
-MenuBar QPushButton#runAgain:pressed {
-  background-color: #0D5730;
 }
 
 MenuBar QPushButton#runningPill {
@@ -197,16 +223,41 @@ QLabel#eventBadge {
   padding: 3px 9px;
 }
 
-QPushButton[tile="true"] {
+/* UiStandards::setUpTile() lays out tiles: a row tile has its icon left of
+   the title, a column tile has it above the title and an optional description. */
+QPushButton[tile="row"],
+QPushButton[tile="column"] {
   border-radius: 14px;
   padding: 0;
 }
 
-QPushButton[tile="true"] QLabel {
-  font-size: 27px;
+QPushButton[tile="row"] QLabel,
+QPushButton[tile="column"] QLabel {
   font-weight: 700;
   color: #07090B;
   background: transparent;
+}
+
+QPushButton[tile="row"] QLabel[role="title"] {
+  font-size: 27px;
+}
+
+QPushButton[tile="column"] QLabel[role="title"] {
+  font-size: 22px;
+}
+
+QPushButton[tile="column"] QLabel[role="description"] {
+  font-size: 16px;
+  font-weight: 400;
+  color: #3B434E;
+}
+
+QPushButton[variant] QLabel[role="title"] {
+  color: #FFFFFF;
+}
+
+QPushButton[variant] QLabel[role="description"] {
+  color: #FFE3E3;
 }
 
 QFrame#wifiCard {
@@ -244,6 +295,44 @@ QFrame#wifiCard[eventMode="true"] {
 #wifiCard[eventMode="true"] QLabel[role="value"] {
   font-family: "Atkinson Hyperlegible Next";
   color: #FFFFFF;
+}
+
+/* 72% black over the screen behind a dialog. */
+QWidget#dialogLayer {
+  background-color: rgba(0, 0, 0, 184);
+}
+
+/* Dialogs are children of botui's window, so nothing fills them unless the
+   sheet does. The older ones cover the whole screen. */
+QDialog {
+  background-color: #E3E6EA;
+}
+
+MessageDialog {
+  background-color: #FFFFFF;
+  border-radius: 18px;
+}
+
+MessageDialog QLabel[role="title"] {
+  font-size: 26px;
+  font-weight: 700;
+  color: #07090B;
+}
+
+MessageDialog[busy="true"] QLabel[role="title"] {
+  font-size: 22px;
+}
+
+MessageDialog QLabel[role="body"] {
+  font-size: 19px;
+  color: #3B434E;
+}
+
+/* 64px tall with the border. */
+MessageDialog QPushButton {
+  min-height: 62px;
+  padding: 0 16px;
+  font-size: 20px;
 }
 
 QLineEdit,

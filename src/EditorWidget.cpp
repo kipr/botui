@@ -6,7 +6,7 @@
 #include "RootController.h"
 #include "Device.h"
 #include "KeyboardDialog.h"
-#include "AreYouSureDialog.h"
+#include "MessageDialog.h"
 #include "SystemPrefix.h"
 
 #include <QApplication>
@@ -199,10 +199,9 @@ void EditorWidget::removeFile()
 {
 	if(m_currentIndex < 0) return;
 	
-	AreYouSureDialog dialog;
 	int index = ui->files->currentIndex();
-	dialog.setDescription(tr("You're about to permanently delete \"%1\". Continue?").arg(m_lookup[index]));
-	if(RootController::ref().presentDialog(&dialog) != QDialog::Accepted) return;
+	if(!MessageDialog::confirm(tr("Delete %1?").arg(m_lookup[index]), tr("This can't be undone."),
+		tr("Delete"), QStringLiteral("danger"))) return;
 	//FIXME: m_archive->removeFile(m_lookup[index]);
 
 	QString filepath = m_projectPath + m_lookup[m_currentIndex];

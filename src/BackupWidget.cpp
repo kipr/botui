@@ -2,7 +2,6 @@
 #include "ui_BackupWidget.h"
 
 #include <QApplication>
-#include <QMessageBox>
 #include <QProcess>
 #include <QFile>
 #include <QFileInfo>
@@ -22,6 +21,7 @@
 #include "UiStandards.h"
 #include "LockScreen.h"
 #include "SystemUtils.h"
+#include "MessageDialog.h"
 
 QStringList errorFiles;
 
@@ -49,13 +49,13 @@ void BackupWidget::backupoption()
 
     // Mount USB drive
     if (!this->mountUsb("/dev/sda1", BackupWidget::mountDir) && !this->mountUsb("/dev/sdb1", BackupWidget::mountDir))
-        QMessageBox::warning(this, "USB not found", "Failed to mount USB device\n Please insert USB device and try again");
+        MessageDialog::inform(tr("USB drive not found"), tr("Plug in a USB drive and try again."));
     else
     {
         // Verify with user that they want to do the backup
-        if (QMessageBox::question(this, "Backup?",
-                                  QString("Are you sure you want to backup your programs?"),
-                                  QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+        if (!MessageDialog::confirm(tr("Back up your programs?"),
+                                    tr("Copies every program on this Wombat to the USB drive."),
+                                    tr("Back up")))
             return;
 
         // Disable buttons
@@ -166,7 +166,7 @@ bool BackupWidget::unmountUsb(const QString device)
 
 void BackupWidget::updateFinished(int, QProcess::ExitStatus exitStatus)
 {
-    QMessageBox::warning(this, "Backup complete", "Backup complete");
+    MessageDialog::inform(tr("Backup complete"), tr("Your programs are on the USB drive."));
     StandardWidget::enableMenuBar();
 
     // Check to see if the update failed
@@ -205,7 +205,7 @@ void BackupWidget::restoreFinished(int, QProcess::ExitStatus exitStatus)
 {
     qDebug() << "Beginning restoreFinished with exitstatus:" << exitStatus;
     ui->backupConsole->insertPlainText("Restore Complete");
-    QMessageBox::warning(this, "Restore complete", "Restore complete");
+    MessageDialog::inform(tr("Restore complete"), tr("Your programs were restored from the USB drive."));
     StandardWidget::enableMenuBar();
 
     // Check to see if the update failed
@@ -230,13 +230,13 @@ void BackupWidget::restore()
 
     // Mount USB drive
     if (!this->mountUsb("/dev/sda1", BackupWidget::mountDir) && !this->mountUsb("/dev/sdb1", BackupWidget::mountDir))
-        QMessageBox::warning(this, "USB not found", "Failed to mount USB device\n Please insert USB device and try again");
+        MessageDialog::inform(tr("USB drive not found"), tr("Plug in a USB drive and try again."));
     else
     {
         // Verify with user that they want to do the backup
-        if (QMessageBox::question(this, "Restore?",
-                                  QString("Are you sure you want to restore your programs?\n This will overwrite all existing programs."),
-                                  QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+        if (!MessageDialog::confirm(tr("Restore your programs?"),
+                                    tr("This overwrites every program on this Wombat with the backup on the USB drive."),
+                                    tr("Restore"), QStringLiteral("danger")))
             return;
 
         // Disable buttons

@@ -7,7 +7,6 @@
 #include "CombinedMotorWidget.h"
 #include "SensorsWidget.h"
 #include "SensorListWidget.h"
-#include "NotYetImplementedDialog.h"
 
 MotorsSensorsWidget::MotorsSensorsWidget(Device *device, QWidget *parent)
 	: StandardWidget(device, parent),

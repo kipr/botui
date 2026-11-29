@@ -6,15 +6,15 @@
 #include "NetworkSettingsWidget.h"
 #include "RootController.h"
 #include "DeveloperListWidget.h"
+#include "MessageDialog.h"
 #include <QProcess>
-#include <QMovie>
 #include <QDebug>
 #include <QRegularExpression>
 #include <QTimer>
 #include <unistd.h>
 AboutWidget::AboutWidget(Device *device, QWidget *parent)
     : StandardWidget(device, parent),
-      ui(new Ui::AboutWidget), msgBox(nullptr)
+      ui(new Ui::AboutWidget)
 {
   ui->setupUi(this);
   // Setup the UI
@@ -105,72 +105,15 @@ AboutWidget::AboutWidget(Device *device, QWidget *parent)
 
 AboutWidget::~AboutWidget()
 {
-  if (msgBox)
-  {
-    msgBox->deleteLater(); // or delete msgBox; if you want to directly delete
-  }
   delete ui;
 }
 
 void AboutWidget::rebootBox()
 {
-  qDebug() << "In rebootBox()";
-
-  if (!msgBox)
-  {
-    // Create the QMessageBox
-    msgBox = new QMessageBox(this);
-    msgBox->setWindowTitle("Switch Event Mode");
-    msgBox->setMaximumSize(500, 480); // Limit the size of the QMessageBox
-    msgBox->setStandardButtons(QMessageBox::NoButton);
-
-    // Create QLabel for the GIF
-    QLabel *gifLabel = new QLabel();
-    gifLabel->setAlignment(Qt::AlignCenter); // Center the GIF label
-
-    // Create QLabel for the message text
-    QLabel *messageLabel = new QLabel("Switching Event Mode Now...");
-    messageLabel->setAlignment(Qt::AlignCenter); // Center the message label
-
-    // Create a container widget and a new vertical layout
-    QWidget *container = new QWidget();
-    QVBoxLayout *vLayout = new QVBoxLayout(container);
-
-    // Add the GIF label and message label to the vertical layout
-    vLayout->addWidget(gifLabel);
-    vLayout->addWidget(messageLabel);
-
-    // Adjust the vertical layout spacing and margins
-    vLayout->setSpacing(10);
-    vLayout->setContentsMargins(10, 10, 10, 10);
-
-    // Set the layout of the container
-    container->setLayout(vLayout);
-
-    // Access the internal layout of the QMessageBox
-    QGridLayout *msgBoxLayout = qobject_cast<QGridLayout *>(msgBox->layout());
-    if (msgBoxLayout)
-    {
-      msgBoxLayout->addWidget(container, 0, 0, 1, msgBoxLayout->columnCount());
-    }
-    else
-    {
-      qDebug() << "msgBoxLayout is nullptr!"; // Debugging message if layout is nullptr
-    }
-
-    // Setup and start the GIF movie
-    QMovie *movie = new QMovie("://qml/botguy_noMargin.gif");
-    movie->setScaledSize(QSize(200, 240));
-    gifLabel->setMovie(movie);
-    movie->start();
-
-    // Show the QMessageBox non-blocking
-    msgBox->setText(""); // Hide the default text to avoid duplication
-  }
-  msgBox->show();
-
-  // Debug information
-  qDebug() << "Message box displayed, starting event mode change sequence...";
+  MessageDialog busy(tr("Switching Event Mode…"));
+  busy.setBusy();
+  QTimer::singleShot(3000, &busy, &QDialog::accept);
+  RootController::ref().presentDialog(&busy);
 }
 
 QString AboutWidget::getRaspberryPiType()
@@ -249,14 +192,7 @@ void AboutWidget::eventModeBackground(int checked)
   }
 
   QTimer::singleShot(3000, this, [this]()
-                     {
-        if (msgBox)
-        {
-            msgBox->hide();
-            delete msgBox;
-            msgBox = nullptr;
-        }
-         ui->toggleSwitch->setEnabled(true); });
+                     { ui->toggleSwitch->setEnabled(true); });
 }
 
 void AboutWidget::developerList()

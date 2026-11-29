@@ -198,6 +198,7 @@ MenuBar::MenuBar(Device *device, QWidget *parent)
 
 	const QPixmap stopIcon = withTextGap(UiStandards::icon("stop", barText, 15));
 	m_stop->setObjectName("stop");
+	m_stop->setProperty("variant", "danger");
 	m_stop->setIcon(stopIcon);
 	m_stop->setIconSize(stopIcon.size());
 	m_stop->hide();
@@ -206,6 +207,7 @@ MenuBar::MenuBar(Device *device, QWidget *parent)
 
 	const QPixmap runAgainIcon = withTextGap(UiStandards::icon("redo", barText, 16));
 	m_runAgain->setObjectName("runAgain");
+	m_runAgain->setProperty("variant", "run");
 	m_runAgain->setIcon(runAgainIcon);
 	m_runAgain->setIconSize(runAgainIcon.size());
 	m_runAgain->hide();

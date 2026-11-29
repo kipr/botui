@@ -13,15 +13,10 @@
 
 #include "NetworkManager.h"
 #include "SystemUtils.h"
-#include <QMessageBox>
+#include "MessageDialog.h"
 #include <QTimer>
-#include <QMovie>
-#include <QLabel>
 #include <QDebug>
 #include <QProcess>
-#include <QVBoxLayout>
-#include <QGridLayout>
-#include <QSize>
 #include <unistd.h>
 
 #define NM_STATE_CONNECTED_GLOBAL 70;
@@ -30,7 +25,7 @@ QString WOMBAT_NAME;
 QString INITIAL_CONNECTION_CONFIG;
 
 NetworkSettingsWidget::NetworkSettingsWidget(Device *device, QWidget *parent)
-		: StandardWidget(device, parent), ui(new Ui::NetworkSettingsWidget), enableCoolOffTimer(new QTimer(this)), msgBox(nullptr)
+		: StandardWidget(device, parent), ui(new Ui::NetworkSettingsWidget), enableCoolOffTimer(new QTimer(this))
 {
 	ui->setupUi(this);
 	performStandardSetup(tr("Network Settings"));
@@ -206,9 +201,9 @@ void NetworkSettingsWidget::toggleChanged()
 
 	if (currentConfig.contains("band=a")) // Currently set to 5GHz band
 	{
-		if (QMessageBox::question(this, "Change Wifi Band?",
-															QString("You are about to change your Wifi Band from 5GHz to 2.4GHz. \n Do you want to continue?"),
-															QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+		if (!MessageDialog::confirm(tr("Switch Wi-Fi to 2.4 GHz?"),
+															tr("Changes this Wombat's Wi-Fi band from 5 GHz to 2.4 GHz."),
+															tr("Switch")))
 		{
 
 			StandardWidget::enableMenuBar();
@@ -223,9 +218,9 @@ void NetworkSettingsWidget::toggleChanged()
 	}
 	else if (currentConfig.contains("band=bg"))
 	{
-		if (QMessageBox::question(this, "Change Wifi Band?",
-															QString("You are about to change your Wifi Band from 2.4GHz to 5GHz. \n Do you want to continue?"),
-															QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+		if (!MessageDialog::confirm(tr("Switch Wi-Fi to 5 GHz?"),
+															tr("Changes this Wombat's Wi-Fi band from 2.4 GHz to 5 GHz."),
+															tr("Switch")))
 		{
 
 			StandardWidget::enableMenuBar();
@@ -257,13 +252,6 @@ void NetworkSettingsWidget::onStateChanged(const QString &oldBand, const QString
 	if ((oldBand != newBand) || (oldChannel != newChannel))
 	{
 
-		if (msgBox)
-		{
-			msgBox->hide();
-			delete msgBox;
-			msgBox = nullptr;
-		}
-
 		ui->toggleSwitch->setEnabled(true); // Re-enable the toggle switch
 		StandardWidget::enableMenuBar();
 
@@ -276,62 +264,10 @@ void NetworkSettingsWidget::onStateChanged(const QString &oldBand, const QString
 }
 void NetworkSettingsWidget::rebootBox()
 {
-
-	if (!msgBox)
-	{
-		// Create the QMessageBox
-		msgBox = new QMessageBox(this);
-		msgBox->setWindowTitle("Switch Wifi Bands");
-		msgBox->setMaximumSize(500, 480); // Limit the size of the QMessageBox
-		msgBox->setStandardButtons(QMessageBox::NoButton);
-
-		// Create QLabel for the GIF
-		QLabel *gifLabel = new QLabel();
-		gifLabel->setAlignment(Qt::AlignCenter); // Center the GIF label
-
-		// Create QLabel for the message text
-		QLabel *messageLabel = new QLabel("Switching Bands Now...");
-		messageLabel->setAlignment(Qt::AlignCenter); // Center the message label
-
-		// Create a container widget and a new vertical layout
-		QWidget *container = new QWidget();
-		QVBoxLayout *vLayout = new QVBoxLayout(container);
-
-		// Add the GIF label and message label to the vertical layout
-		vLayout->addWidget(gifLabel);
-		vLayout->addWidget(messageLabel);
-
-		// Adjust the vertical layout spacing and margins
-		vLayout->setSpacing(10);
-		vLayout->setContentsMargins(10, 10, 10, 10);
-
-		// Set the layout of the container
-		container->setLayout(vLayout);
-
-		// Access the internal layout of the QMessageBox
-		QGridLayout *msgBoxLayout = qobject_cast<QGridLayout *>(msgBox->layout());
-		if (msgBoxLayout)
-		{
-			msgBoxLayout->addWidget(container, 0, 0, 1, msgBoxLayout->columnCount());
-		}
-		else
-		{
-			qDebug() << "msgBoxLayout is nullptr!"; // Debugging message if layout is nullptr
-		}
-
-		// Setup and start the GIF movie
-		QMovie *movie = new QMovie("://qml/botguy_noMargin.gif");
-		movie->setScaledSize(QSize(200, 240));
-		gifLabel->setMovie(movie);
-		movie->start();
-
-		// Show the QMessageBox non-blocking
-		msgBox->setText(""); // Hide the default text to avoid duplication
-	}
-	msgBox->show();
-
-	// Debug information
-	qDebug() << "Message box displayed, starting wifi band change sequence...";
+	MessageDialog busy(tr("Switching Wi-Fi bands…"));
+	busy.setBusy();
+	QObject::connect(&NetworkManager::ref(), &NetworkManager::stateChangedBandBouncer, &busy, &QDialog::accept);
+	RootController::ref().presentDialog(&busy);
 }
 void NetworkSettingsWidget::editWifiConnectionMode(int newMode)
 {
@@ -390,10 +326,6 @@ void NetworkSettingsWidget::indexChanged(int index)
 
 NetworkSettingsWidget::~NetworkSettingsWidget()
 {
-	if (msgBox)
-	{
-		msgBox->deleteLater(); // or delete msgBox; if you want to directly delete
-	}
 	delete ui;
 	delete enableCoolOffTimer;
 }

@@ -163,8 +163,12 @@ presents `HomeWidget`.
 Every screen is a separate top-level widget. `RootController` (a singleton)
 keeps them on a stack: `presentWidget()` pushes a screen, fixes it at 800×480,
 shows it full screen, and hides the one below; `dismissWidget()` pops it and
-deletes it if it's owned. `presentDialog()` runs a modal dialog. Most screens
-derive from `StandardWidget` and call `performStandardSetup(title)`, which adds
+deletes it if it's owned. `presentDialog()` shows a dialog inside botui's
+window, centered over the dimmed screen and under the keyboard, and waits for
+it to close; a tap outside the dialog cancels it. Use `MessageDialog` for
+every dialog: a title and text with buttons, tiles to choose from
+(`addOption()`), or a spinner while something finishes (`setBusy()`). Most
+screens derive from `StandardWidget` and call `performStandardSetup(title)`, which adds
 the `MenuBar`: Home and Back (labeled with the title of the screen below),
 the title, the running program, Wi-Fi and battery status, per-screen
 actions, and Stop while a program runs. It finds the screens below it on
@@ -260,7 +264,10 @@ compiled: `QM_FILES` is never set, so the build installs no `.qm` files to
 The fonts are Atkinson Hyperlegible Next and Mono, under the licenses in
 `rc/fonts/`. `rc/style/botui.qss` is the style sheet for the whole app; style
 widgets there rather than with inline `setStyleSheet()` calls, and keep the
-palette in `main.cpp` in step with it. Its font rules override fonts set in
+palette in `main.cpp` in step with it. Reuse its shared rules before adding
+`#objectName` ones: a button's `variant` property (`primary`, `danger`,
+`run`) colors it, and `UiStandards::setUpTile()` makes a button a row or
+column tile with an icon. Its font rules override fonts set in
 `.ui` files and code, but only the properties they name, so `.ui` sizes still
 apply. Lists drawn by a `QItemDelegate` ignore its `::item` rules.
 
