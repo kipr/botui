@@ -256,7 +256,10 @@ through `sudo`) can change anything on the Wombat.
 
 `rc/*.qrc` compiles icons, fonts, and QML into the binary. Font Awesome icons
 resolve to a doubled path because the `.qrc` prefix repeats the directory:
-`:/icons/fontawesome/solid/icons/fontawesome/solid/<name>.svg`. The QML
+`:/icons/fontawesome/solid/icons/fontawesome/solid/<name>.svg`.
+`rc/icons/botui/` holds botui's own icons, such as the Motors tile's
+engine, drawn as black shapes on Font Awesome's 512-unit grid;
+`UiStandards::icon()` looks for a name there before Font Awesome. The QML
 files are the lock and loading screens. The `ts/` translations aren't
 compiled: `QM_FILES` is never set, so the build installs no `.qm` files to
 `/etc/botui/locale`.
@@ -278,9 +281,11 @@ color. Rules that test a property aren't reapplied when it changes after the
 widget is shown; change it with `UiStandards::setStyleProperty()`. Its font
 rules override fonts set in `.ui` files and code, but only the properties
 they name, so `.ui` sizes still apply. Lists use `ListDelegate`, which draws
-an item's icon, its text, a detail line from `ListDelegate::DetailRole`, and
-a chevron if it has children. Lists drawn by a `QItemDelegate`, such as the
-sensor list, ignore the `::item` rules.
+an item's icon, its text, and a detail line from `ListDelegate::DetailRole`.
+`UiStandards::setEmptyText()` says what an empty list would hold, and
+`hideBlankInfoRows()` hides a card's `info` rows that have no value. Lists
+drawn by a `QItemDelegate`, such as the sensor list, ignore the `::item`
+rules.
 
 ### Legacy code
 

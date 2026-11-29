@@ -6,6 +6,7 @@
 #include <QPixmap>
 
 class QAbstractButton;
+class QAbstractItemView;
 class QButtonGroup;
 class QColor;
 class QFrame;
@@ -34,7 +35,9 @@ public:
 	static void setUpTile(QPushButton *tile, TileShape shape, const QString &iconName,
 		const QString &title, const QString &description = QString());
 	static QButtonGroup *setUpSegments(QFrame *frame, const QStringList &titles);
-	static void setSegmentDetail(QAbstractButton *segment, const QString &detail);
+	static void setSegmentDetail(QAbstractButton *segment, const QString &detail, bool on = false);
+	static void setEmptyText(QAbstractItemView *view, const QString &text);
+	static void hideBlankInfoRows(QWidget *card);
 };
 
 #endif

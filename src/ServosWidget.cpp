@@ -92,6 +92,8 @@ void ServosWidget::showEnabled()
 		const QSignalBlocker blocker(ui->enabled);
 		ui->enabled->setChecked(get_servo_enabled(m_ports->checkedId()));
 	}
-	for (int i = 0; i < 4; ++i)
-		UiStandards::setSegmentDetail(m_ports->button(i), get_servo_enabled(i) ? tr("on") : tr("off"));
+	for (int i = 0; i < 4; ++i) {
+		const bool enabled = get_servo_enabled(i);
+		UiStandards::setSegmentDetail(m_ports->button(i), enabled ? tr("on") : tr("off"), enabled);
+	}
 }

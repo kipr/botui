@@ -1,9 +1,11 @@
 #include "UiStandards.h"
 
 #include <QObject>
+#include <QAbstractItemView>
 #include <QBoxLayout>
 #include <QButtonGroup>
 #include <QColor>
+#include <QFile>
 #include <QFrame>
 #include <QIcon>
 #include <QLabel>
@@ -37,11 +39,13 @@ QString UiStandards::stopString()
         return QObject::tr("STOP!!");
 }
 
-// The Font Awesome icons are black; painting the color with SourceIn keeps
-// only their shape.
+// botui's own icons, for things Font Awesome has none for, are found first.
+// The icons are black; painting the color with SourceIn keeps only their shape.
 QPixmap UiStandards::icon(const QString &name, const QColor &color, int size)
 {
-	QPixmap pixmap = QIcon(":/icons/fontawesome/solid/icons/fontawesome/solid/" + name + ".svg")
+	const QString own = ":/icons/botui/" + name + ".svg";
+	QPixmap pixmap = QIcon(QFile::exists(own) ? own
+		: ":/icons/fontawesome/solid/icons/fontawesome/solid/" + name + ".svg")
 		.pixmap(QSize(size, size));
 	QPainter painter(&pixmap);
 	painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
@@ -163,7 +167,7 @@ QButtonGroup *UiStandards::setUpSegments(QFrame *frame, const QStringList &title
 	frame->setProperty("role", "segmented");
 	QHBoxLayout *layout = new QHBoxLayout(frame);
 	layout->setContentsMargins(5, 5, 5, 5);
-	layout->setSpacing(6);
+	layout->setSpacing(8);
 	QButtonGroup *group = new QButtonGroup(frame);
 	for (int i = 0; i < titles.size(); ++i) {
 		QPushButton *segment = new QPushButton(frame);
@@ -194,9 +198,48 @@ QButtonGroup *UiStandards::setUpSegments(QFrame *frame, const QStringList &title
 	return group;
 }
 
-void UiStandards::setSegmentDetail(QAbstractButton *segment, const QString &detail)
+void UiStandards::setSegmentDetail(QAbstractButton *segment, const QString &detail, bool on)
 {
 	QLabel *label = segment->findChild<QLabel *>("detail");
 	label->setText(detail);
 	label->setVisible(!detail.isEmpty());
+	setStyleProperty(label, "on", on);
+}
+
+// The text sits in the list's viewport, where the list draws its items, and
+// shows while it has none. Call it after the list's model is set.
+void UiStandards::setEmptyText(QAbstractItemView *view, const QString &text)
+{
+	QLabel *label = new QLabel(text, view->viewport());
+	label->setProperty("role", "empty");
+	label->setAlignment(Qt::AlignCenter);
+	label->setWordWrap(true);
+	label->setAttribute(Qt::WA_TransparentForMouseEvents);
+	QVBoxLayout *layout = new QVBoxLayout(view->viewport());
+	layout->setContentsMargins(32, 24, 32, 24);
+	layout->addWidget(label);
+
+	const auto update = [view, label]() {
+		label->setVisible(view->model()->rowCount(view->rootIndex()) == 0);
+	};
+	QAbstractItemModel *model = view->model();
+	QObject::connect(model, &QAbstractItemModel::rowsInserted, label, update);
+	QObject::connect(model, &QAbstractItemModel::rowsRemoved, label, update);
+	QObject::connect(model, &QAbstractItemModel::modelReset, label, update);
+	QObject::connect(model, &QAbstractItemModel::layoutChanged, label, update);
+	update();
+}
+
+// A key with nothing beside it, such as the password while Wi-Fi is off,
+// reads like a fault, so its row hides until it has a value.
+void UiStandards::hideBlankInfoRows(QWidget *card)
+{
+	for (QFrame *row : card->findChildren<QFrame *>()) {
+		if (row->property("role").toString() != "info")
+			continue;
+		for (QLabel *value : row->findChildren<QLabel *>()) {
+			if (value->property("role").toString() == "value")
+				row->setVisible(!value->text().trimmed().isEmpty());
+		}
+	}
 }

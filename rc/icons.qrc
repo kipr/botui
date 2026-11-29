@@ -1026,6 +1026,7 @@
         <file>icons/zoom_out.png</file>
         <file>icons/zoom.png</file>
         <file>tango/network-wireless-encrypted.png</file>
+        <file>icons/botui/engine.svg</file>
     </qresource>
     <qresource prefix="/icons/fontawesome/brands">
         <file>icons/fontawesome/brands/500px.svg</file>

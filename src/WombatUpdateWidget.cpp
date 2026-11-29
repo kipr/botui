@@ -17,6 +17,10 @@ WombatUpdateWidget::WombatUpdateWidget(Device *device, QWidget *parent)
   ui->updateConsole->setVisible(false);
   ui->statusLabel->setVisible(false);
   UiStandards::setButtonIcon(ui->refresh, "sync-alt");
+  UiStandards::setEmptyText(ui->updateList, tr("Plug in a USB drive with a wombat-os update, then tap Refresh."));
+  connect(ui->updateList, &QListWidget::itemSelectionChanged, this, [this]()
+          { ui->update->setEnabled(!ui->updateList->selectedItems().isEmpty()); });
+  ui->update->setEnabled(false);
 
   connect(ui->update, SIGNAL(clicked()), SLOT(update()));
   connect(ui->refresh, SIGNAL(clicked()), SLOT(refresh()));

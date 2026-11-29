@@ -62,9 +62,13 @@ NetworkSettingsWidget::NetworkSettingsWidget(Device *device, QWidget *parent)
 									 &NetworkManager::stateChangedBandBouncer,
 									 this,
 									 &NetworkSettingsWidget::onStateChanged);
-	QObject::connect(m_modes, &QButtonGroup::idToggled, this, [this](int id, bool checked) {
+	// setMode() checks a mode with this blocked, so only a tap asks first. A
+	// tap unchecks the mode it leaves before checking the new one.
+	QObject::connect(m_modes, &QButtonGroup::idToggled, this, [this, previous = 0](int id, bool checked) mutable {
 		if (checked)
-			indexChanged(id);
+			chooseMode(id, previous);
+		else
+			previous = id;
 	});
 
 	ui->ConnectButton->setVisible(true);
@@ -296,6 +300,62 @@ void NetworkSettingsWidget::editWifiConnectionMode(int newMode)
 }
 
 
+// Leaving access point mode disconnects every laptop on the Wombat's network,
+// which may be where its programs are being written.
+void NetworkSettingsWidget::chooseMode(int mode, int previous)
+{
+	// The current mode stays checked while asking, so updateInformation()
+	// finds nothing to change in the meantime.
+	const auto check = [this](int id)
+	{
+		const QSignalBlocker blocker(m_modes);
+		m_modes->button(id)->setChecked(true);
+	};
+	check(previous);
+
+	const QString apName = NetworkManager::ref().getAPName();
+	QString title;
+	QString text;
+	QString action;
+	QString busyTitle;
+	if (mode == 0)
+	{
+		title = tr("Turn on the access point?");
+		text = tr("The Wombat makes its own Wi-Fi network, %1, for laptops to join.").arg(apName);
+		action = tr("Turn on");
+		busyTitle = tr("Turning on the access point…");
+	}
+	else if (mode == 1)
+	{
+		title = tr("Switch to client mode?");
+		text = tr("The Wombat joins a saved network, or one you choose in Join a network.");
+		action = tr("Switch");
+		busyTitle = tr("Switching to client mode…");
+	}
+	else
+	{
+		title = tr("Turn Wi-Fi off?");
+		text = tr("The Wombat can't be reached over Wi-Fi until you turn it back on.");
+		action = tr("Turn off");
+		busyTitle = tr("Turning Wi-Fi off…");
+	}
+	if (previous == 0)
+		text += " " + tr("Laptops connected to %1 will disconnect.").arg(apName);
+
+	if (!MessageDialog::confirm(title, text, action))
+		return;
+
+	MessageDialog busy(busyTitle);
+	busy.setBusy();
+	// Gives the dialog time to draw before indexChanged() blocks the UI thread.
+	QTimer::singleShot(300, &busy, [this, &busy, check, mode]() {
+		check(mode);
+		indexChanged(mode);
+		busy.accept();
+	});
+	RootController::ref().presentDialog(&busy);
+}
+
 void NetworkSettingsWidget::indexChanged(int index)
 {
 	NetworkManager::ref().turnOn();
@@ -380,14 +440,21 @@ void NetworkSettingsWidget::updateInformation()
 
 	Network active = NetworkManager::ref().active();
 
-	ui->security->setText(active.securityString());
+	ui->security->setText(ui->ssid->text().trimmed().isEmpty() ? QString() : active.securityString());
+	UiStandards::hideBlankInfoRows(ui->statusPane);
 }
 
 // Event Mode keeps Wi-Fi off and hides the mode, so it isn't changed then.
+// The mode follows Wi-Fi without asking, as a tap does.
 void NetworkSettingsWidget::setMode(int mode)
 {
-	if (!ui->mode->isHidden())
+	if (ui->mode->isHidden() || m_modes->checkedId() == mode)
+		return;
+	{
+		const QSignalBlocker blocker(m_modes);
 		m_modes->button(mode)->setChecked(true);
+	}
+	indexChanged(mode);
 }
 
 void NetworkSettingsWidget::stateChanged(const NetworkManager::State &newState, const NetworkManager::State &oldState)

@@ -4,8 +4,7 @@
 #include <QStyledItemDelegate>
 
 // Draws a row of one of botui's lists: an optional icon, the item's text in
-// bold, an optional detail line under it, and a chevron if the item has
-// children to open, such as a folder. The row's background and
+// bold, and an optional detail line under it. The row's background and
 // selection come from the style sheet's QListView::item rules.
 class ListDelegate : public QStyledItemDelegate
 {

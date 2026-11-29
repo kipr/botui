@@ -71,6 +71,8 @@ FileManagerWidget::FileManagerWidget(Device *device, QWidget *parent)
 	home();
 
 	connect(ui->open, SIGNAL(clicked()), SLOT(open()));
+	// A tap selects a folder, for Delete, so a double tap opens it.
+	connect(ui->files, &QAbstractItemView::doubleClicked, this, &FileManagerWidget::open);
 	connect(ui->up, SIGNAL(clicked()), SLOT(up()));
 	connect(ui->remove, SIGNAL(clicked()), SLOT(remove()));
 	connect(ui->home, SIGNAL(clicked()), SLOT(home()));
@@ -243,6 +245,10 @@ void FileManagerWidget::updateOptions()
 
 	const QString folder = m_fs->filePath(ui->files->rootIndex());
 	ui->up->setEnabled(folder != HOME_PATH);
-	// A break opportunity after each slash lets a long path wrap in the column.
-	ui->path->setText(QString(folder).replace('/', QStringLiteral("/\u200B")));
+	// From KISS, the folder of users and projects that the KIPR IDE shows.
+	QStringList path = {QStringLiteral("KISS")};
+	const QString relative = QDir(HOME_PATH).relativeFilePath(folder);
+	if (relative != ".")
+		path += relative.split('/');
+	ui->path->setText(path.join(QStringLiteral(" \u203A ")));
 }

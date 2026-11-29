@@ -31,6 +31,7 @@ public:
 	void eventModeDisabledState();
 	QString getConnectionConfig();
 	void setMode(int mode);
+	void chooseMode(int mode, int previous);
 
 public slots:
 	void connect();

@@ -89,7 +89,7 @@ AboutWidget::AboutWidget(Device *device, QWidget *parent)
       ui->ssid->setText(NetworkManager::ref().currentActiveConnectionName());
       ui->WiFiaddr->setText(NetworkManager::ref().ip4Address());
       ui->password->setText(NetworkManager::ref().activeConnectionPassword());
-      ui->LANaddr->setText("0.0.0.0");
+      ui->LANaddr->setText("");
     }
   }
   else
@@ -97,8 +97,11 @@ AboutWidget::AboutWidget(Device *device, QWidget *parent)
     ui->ssid->setText("");
     ui->WiFiaddr->setText("");
     ui->password->setText("");
-    ui->LANaddr->setText("0.0.0.0");
+    ui->LANaddr->setText("");
   }
+  if (ui->ssid->text().trimmed().isEmpty())
+    ui->ssid->setText(tr("Not connected"));
+  UiStandards::hideBlankInfoRows(ui->wifiBox);
 
   connect(ui->developerList, SIGNAL(clicked()), SLOT(developerList()));
   connect(ui->toggleSwitch, SIGNAL(stateChanged(int)), this, SLOT(eventModeBackground(int)));

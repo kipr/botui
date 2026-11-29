@@ -87,6 +87,7 @@ MenuBar::MenuBar(Device *device, QWidget *parent)
 	m_device(device),
 	m_navigation(false),
 	m_programControls(false),
+	m_running(false),
 	m_ticks(0),
 	m_layout(new QHBoxLayout(this)),
 	m_home(new QPushButton(this)),
@@ -108,7 +109,8 @@ MenuBar::MenuBar(Device *device, QWidget *parent)
 	m_actions(new QHBoxLayout),
 	m_stop(new QPushButton(tr("Stop"), this)),
 	m_runAgain(new QPushButton(tr("Run again"), this)),
-	m_timer(new QTimer(this))
+	m_timer(new QTimer(this)),
+	m_stopHold(new QTimer(this))
 {
 	QPalette pal = palette();
 	pal.setColor(QPalette::Window, Qt::black);
@@ -221,6 +223,14 @@ MenuBar::MenuBar(Device *device, QWidget *parent)
 
 	m_timer->setInterval(1000);
 	connect(m_timer, &QTimer::timeout, this, &MenuBar::tick);
+
+	// Stopping blocks the touchscreen for up to 4 seconds while the program
+	// exits, and taps made meanwhile arrive afterwards. Stop stays where it was,
+	// disabled, for a moment, so a second tap on it can't land on Run again or
+	// whatever moves into its place.
+	m_stopHold->setSingleShot(true);
+	m_stopHold->setInterval(1500);
+	connect(m_stopHold, &QTimer::timeout, this, &MenuBar::updateProgram);
 }
 
 MenuBar::~MenuBar()
@@ -333,6 +343,10 @@ void MenuBar::updateProgram()
 	Program *const program = Program::instance();
 	const bool running = program->isRunning();
 	const Program::State state = program->state();
+	if (m_running && !running)
+		m_stopHold->start();
+	m_running = running;
+	const bool holdingStop = m_stopHold->isActive();
 
 	if (m_programControls) {
 		QString text;
@@ -362,7 +376,7 @@ void MenuBar::updateProgram()
 		m_programStateDot->setVisible(state == Program::Running);
 		UiStandards::setStyleProperty(m_programState, "kind", kind);
 		m_programState->setVisible(state != Program::NotStarted);
-		m_runAgain->setVisible(!running && state != Program::NotStarted);
+		m_runAgain->setVisible(!running && !holdingStop && state != Program::NotStarted);
 		setTitle(program->name());
 	} else {
 		m_pillName->setText(program->name());
@@ -370,8 +384,9 @@ void MenuBar::updateProgram()
 		m_pill->setVisible(running);
 	}
 
-	m_stop->setVisible(running);
-	m_wifi->setVisible(!running && !m_programControls);
+	m_stop->setVisible(running || holdingStop);
+	m_stop->setEnabled(running);
+	m_wifi->setVisible(!running && !holdingStop && !m_programControls);
 	updateTimes();
 }
 

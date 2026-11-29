@@ -160,6 +160,6 @@ void CombinedMotorWidget::showState()
 	for (int i = 0; i < 4; ++i) {
 		const QString state = m_power[i] ? signedNumber(m_power[i]) + "%"
 			: m_velocity[i] ? signedNumber(m_velocity[i]) : tr("off");
-		UiStandards::setSegmentDetail(m_ports->button(i), state);
+		UiStandards::setSegmentDetail(m_ports->button(i), state, m_power[i] || m_velocity[i]);
 	}
 }

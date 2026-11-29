@@ -7,6 +7,7 @@
 #include "Calibrate.h"
 #include "Options.h"
 #include "NumpadDialog.h"
+#include "MessageDialog.h"
 
 #include <QString>
 #include <QProcess>
@@ -33,6 +34,18 @@ FactoryWidget::FactoryWidget(Device *device, QWidget *parent)
         //Connect the functions to their respective buttons
         connect(ui->confirm, SIGNAL(clicked()), SLOT(confirm()));
         connect(ui->reflash, SIGNAL(clicked()), SLOT(reflash()));
+
+        // wallaby_set_serial.sh takes all four fields.
+        const QList<LineEdit *> serial = {ui->serialOne, ui->serialTwo, ui->serialThree, ui->serialFour};
+        const auto updateConfirm = [this, serial]() {
+                bool filled = true;
+                for (LineEdit *field : serial)
+                        filled = filled && !field->text().isEmpty();
+                ui->confirm->setEnabled(filled);
+        };
+        for (LineEdit *field : serial)
+                connect(field, &QLineEdit::textChanged, this, updateConfirm);
+        updateConfirm();
       
 }
 
@@ -44,6 +57,12 @@ FactoryWidget::~FactoryWidget()
 
 void FactoryWidget::confirm()
 {
+    const QString serial = ui->serialOne->text() + ui->serialTwo->text() + ui->serialThree->text() + ui->serialFour->text();
+    if (!MessageDialog::confirm(tr("Set the serial number to %1?").arg(serial),
+        tr("The Wombat's Wi-Fi network is named after its serial number, so its name changes too."),
+        tr("Set serial number"), QStringLiteral("danger")))
+        return;
+
     //Make console visable and print the requested serial
     ui->console->setVisible(true);
     ui->console->insertPlainText("Setting Serial Number to " + ui->serialOne->text() + ui->serialTwo->text() + ui->serialThree->text() + ui->serialFour->text());
@@ -68,6 +87,11 @@ void FactoryWidget::confirm()
 
 void FactoryWidget::reflash()
 {
+    if (!MessageDialog::confirm(tr("Reflash the STM32?"),
+        tr("Motors, servos and sensors stop working until it's done. Keep the Wombat on until the console says Reflash Complete."),
+        tr("Reflash"), QStringLiteral("danger")))
+        return;
+
     //Disable Buttons
     ui->reflash->setEnabled(false);
 

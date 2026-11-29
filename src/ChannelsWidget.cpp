@@ -74,7 +74,7 @@ void ChannelsWidget::configure()
 		->selection().indexes();
 	if(indexes.size() != 1) return;
 	ChannelConfigWidget *widget = ChannelConfigWidgetFactory::create(
-		indexes[0], m_model->channelType(indexes[0]));
+		device(), indexes[0], m_model->channelType(indexes[0]));
 	if(!widget) return;
 	widget->setConfig(m_model->channelConfig(indexes[0]));
 	m_model->connect(widget, SIGNAL(configChanged(QModelIndex, Config)),
@@ -142,6 +142,9 @@ void ChannelsWidget::remove()
 	const QModelIndexList &indexes = ui->channels->selectionModel()
 		->selection().indexes();
 	if(indexes.size() != 1) return;
+	if(!MessageDialog::confirm(tr("Delete %1?").arg(indexes[0].data().toString()),
+		tr("Its settings are deleted with it, and the channels after it move up. This can't be undone."),
+		tr("Delete"), QStringLiteral("danger"))) return;
 	m_model->removeChannel(indexes[0].row());
 	updateOptions();
 }

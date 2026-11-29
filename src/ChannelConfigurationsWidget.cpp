@@ -8,6 +8,7 @@
 #include "MenuBar.h"
 #include "ListDelegate.h"
 #include "UiStandards.h"
+#include "MessageDialog.h"
 
 #include <QItemSelection>
 #include <QFileInfo>
@@ -130,7 +131,11 @@ void ChannelConfigurationsWidget::remove()
 {
 	QItemSelection selection = ui->configs->selectionModel()->selection();
 	if(selection.indexes().size() != 1) return;
-	QFile::remove(m_model->filePath(selection.indexes()[0]));
+	const QModelIndex index = selection.indexes()[0];
+	if(!MessageDialog::confirm(tr("Delete %1?").arg(m_model->fileInfo(index).baseName()),
+		tr("Its channels are deleted with it. This can't be undone."),
+		tr("Delete"), QStringLiteral("danger"))) return;
+	QFile::remove(m_model->filePath(index));
 	currentChanged(QModelIndex());
 }
 

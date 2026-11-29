@@ -11,12 +11,13 @@
 #include <QButtonGroup>
 #include <QDebug>
 
-HsvChannelConfigWidget::HsvChannelConfigWidget(const QModelIndex &index, QWidget *parent)
-	: ChannelConfigWidget(index, parent),
+HsvChannelConfigWidget::HsvChannelConfigWidget(Device *device, const QModelIndex &index, QWidget *parent)
+	: ChannelConfigWidget(device, index, parent),
 	ui(new Ui::HsvChannelConfigWidget),
 	m_numpad(new NumpadDialog("Enter Value", this))
 {
 	ui->setupUi(this);
+	performStandardSetup(index.data().toString());
 	
 	Config deviceConfig;
 	deviceConfig.beginGroup(CAMERA_GROUP);

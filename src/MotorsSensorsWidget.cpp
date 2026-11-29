@@ -15,8 +15,8 @@ MotorsSensorsWidget::MotorsSensorsWidget(Device *device, QWidget *parent)
 {
 	ui->setupUi(this);
 	performStandardSetup(tr("Motors & Sensors"));
-	UiStandards::setUpTile(ui->motors, UiStandards::RowTile, "sync-alt", tr("Motors"));
-	UiStandards::setUpTile(ui->servos, UiStandards::RowTile, "sliders-h", tr("Servos"));
+	UiStandards::setUpTile(ui->motors, UiStandards::RowTile, "engine", tr("Motors"));
+	UiStandards::setUpTile(ui->servos, UiStandards::RowTile, "cogs", tr("Servos"));
 	UiStandards::setUpTile(ui->sensorGraph, UiStandards::RowTile, "chart-line", tr("Sensor Graph"));
 	UiStandards::setUpTile(ui->sensorList, UiStandards::RowTile, "list-ul", tr("Sensor List"));
 	UiStandards::setUpTile(ui->camera, UiStandards::RowTile, "camera", tr("Camera"));

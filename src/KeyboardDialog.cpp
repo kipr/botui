@@ -61,7 +61,7 @@ KeyboardDialog::KeyboardDialog(const QString& text, Mode mode, QWidget *parent)
 
 	QVBoxLayout *rows = new QVBoxLayout(keyboard);
 	rows->setContentsMargins(8, 10, 8, 8);
-	rows->setSpacing(6);
+	rows->setSpacing(8);
 
 	QHBoxLayout *top = new QHBoxLayout;
 	top->setSpacing(8);
@@ -97,7 +97,7 @@ KeyboardDialog::KeyboardDialog(const QString& text, Mode mode, QWidget *parent)
 	QHBoxLayout *row[4];
 	for(int i = 0; i < 4; ++i) {
 		row[i] = new QHBoxLayout;
-		row[i]->setSpacing(6);
+		row[i]->setSpacing(8);
 	}
 
 	m_shift = addKey(row[2], QString(), wideKeyWidth);

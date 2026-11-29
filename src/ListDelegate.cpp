@@ -1,7 +1,5 @@
 #include "ListDelegate.h"
 
-#include "UiStandards.h"
-
 #include <QApplication>
 #include <QPainter>
 
@@ -10,7 +8,6 @@ namespace
 const int rowHeight = 68;
 const int padding = 20;
 const int iconSize = 24;
-const int chevronSize = 20;
 const QColor detailColor(0x3B434E);
 }
 
@@ -37,11 +34,6 @@ void ListDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, 
 		const QRect iconRect(rect.left(), rect.center().y() - iconSize / 2, iconSize, iconSize);
 		icon.paint(painter, iconRect);
 		rect.setLeft(iconRect.right() + 1 + 16);
-	}
-	if (index.model()->hasChildren(index)) {
-		static const QPixmap chevron = UiStandards::icon("chevron-right", detailColor, chevronSize);
-		painter->drawPixmap(rect.right() + 1 - chevronSize, rect.center().y() - chevronSize / 2, chevron);
-		rect.setRight(rect.right() - chevronSize - 16);
 	}
 
 	QFont titleFont = opt.font;

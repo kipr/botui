@@ -28,6 +28,7 @@ ConnectWidget::ConnectWidget(Device *device, QWidget *parent)
 	
 	ui->networks->setItemDelegate(new ListDelegate(this));
 	ui->networks->setModel(m_model);
+	UiStandards::setEmptyText(ui->networks, tr("No networks found. Tap Refresh to look again, or Other network to enter one."));
 	ui->connect->setEnabled(true);
 	m_model->connect(&NetworkManager::ref(), SIGNAL(accessPointAdded(Network)),
 		SLOT(addNetwork(Network)));

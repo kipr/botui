@@ -106,16 +106,34 @@ void QHsvPicker::mousePressEvent(QMouseEvent *event)
 	
 	m_activeS = None;
 	m_activeV = None;
-	
-	if(isDragRange(pos, selS.topLeft())) m_activeS = TopLeft;
-	else if(isDragRange(pos, selS.bottomRight())) m_activeS = BottomRight;
+
+	// The nearest handle in reach wins. Saturation's and Value's top-left
+	// handles meet in the middle as their maximums near 255, and checking
+	// Saturation's first left Value's out of reach.
+	const struct {
+		QPoint point;
+		ActiveDragHint *active;
+		ActiveDragHint hint;
+	} handles[] = {
+		{ selS.topLeft(), &m_activeS, TopLeft },
+		{ selS.bottomRight(), &m_activeS, BottomRight },
+		{ selV.topLeft(), &m_activeV, TopLeft },
+		{ selV.bottomRight(), &m_activeV, BottomRight },
+	};
+	int nearest = -1;
+	int nearestDistance = 0;
+	for(int i = 0; i < 4; ++i) {
+		if(!isDragRange(pos, handles[i].point)) continue;
+		const int distance = (pos - handles[i].point).manhattanLength();
+		if(nearest < 0 || distance < nearestDistance) {
+			nearest = i;
+			nearestDistance = distance;
+		}
+	}
+	if(nearest >= 0) *handles[nearest].active = handles[nearest].hint;
 	else if(selS.contains(pos)) m_activeS = All;
-	if(m_activeS != None) return; // Disable mutliple selection for now
-	
-	if(isDragRange(pos, selV.topLeft())) m_activeV = TopLeft;
-	else if(isDragRange(pos, selV.bottomRight())) m_activeV = BottomRight;
 	else if(selV.contains(pos)) m_activeV = All;
-	
+
 	update();
 }
 

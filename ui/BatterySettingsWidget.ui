@@ -258,7 +258,7 @@
            <item>
             <widget class="QLabel" name="pctLabel">
              <property name="text">
-              <string>Warn at</string>
+              <string>Warn at (%)</string>
              </property>
              <property name="role" stdset="0">
               <string>name</string>

@@ -1,7 +1,7 @@
 #include "ChannelConfigWidget.h"
 
-ChannelConfigWidget::ChannelConfigWidget(const QModelIndex &index, QWidget *parent)
-	: QWidget(parent),
+ChannelConfigWidget::ChannelConfigWidget(Device *device, const QModelIndex &index, QWidget *parent)
+	: StandardWidget(device, parent),
 	m_index(index)
 {
 }

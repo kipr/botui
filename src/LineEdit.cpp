@@ -58,7 +58,7 @@ void LineEdit::paintEvent(QPaintEvent *e)
 	QLineEdit::paintEvent(e);
 	if(isReadOnly() || !m_inputProvider || text().size() > 0) return;
 	QPainter p(this);
-	p.setPen(QColor(127, 127, 127));
+	p.setPen(QColor(0x5F6873));
 	p.setFont(font());
 	static const int offset = 5;
 	const QString hint = !isEnabled() ? tr("Disabled", "Text for disabled line edit") : tr("Tap to Edit...", "Text for enabled line edit");

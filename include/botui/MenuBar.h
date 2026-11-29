@@ -55,6 +55,7 @@ private:
 	Device *m_device;
 	bool m_navigation;
 	bool m_programControls;
+	bool m_running;
 	int m_ticks;
 
 	QHBoxLayout *m_layout;
@@ -78,6 +79,7 @@ private:
 	QPushButton *m_stop;
 	QPushButton *m_runAgain;
 	QTimer *m_timer;
+	QTimer *m_stopHold;
 };
 
 #endif

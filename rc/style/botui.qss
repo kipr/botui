@@ -162,8 +162,10 @@ MenuBar QPushButton#back {
   padding: 0 16px 0 12px;
 }
 
+/* As wide as Run again, which takes its place when the program ends. */
 MenuBar QPushButton#stop {
   padding: 0 20px 0 18px;
+  min-width: 100px;
   font-size: 20px;
 }
 
@@ -209,7 +211,7 @@ QFrame#programState[kind="crash"] {
 }
 
 #programState[kind="crash"] QLabel {
-  color: #FFE0E0;
+  color: #FBE4E4;
 }
 
 #programState[kind="crash"] QLabel#programStateTime {
@@ -293,7 +295,7 @@ QPushButton[variant] QLabel[role="title"] {
 }
 
 QPushButton[variant] QLabel[role="description"] {
-  color: #FFE3E3;
+  color: #F1F3F5;
 }
 
 /* A destructive tile, such as Restore from USB, is white with a red title. */
@@ -372,6 +374,12 @@ QLabel[role="name"] {
 QLabel[role="description"] {
   font-size: 16px;
   color: #3B434E;
+}
+
+/* What an empty list would hold, and how to fill it. */
+QLabel[role="empty"] {
+  font-size: 18px;
+  color: #5F6873;
 }
 
 /* A path, or the numbers at the ends of a slider's scale. */
@@ -463,6 +471,11 @@ QFrame[role="segmented"] QPushButton[selected="true"] QLabel {
 
 QFrame[role="segmented"] QPushButton[selected="true"] QLabel[role="detail"] {
   color: #DCE5FA;
+}
+
+/* A detail that says the choice is on, such as a running motor's port. */
+QFrame[role="segmented"] QLabel[role="detail"][on="true"] {
+  color: #12703E;
 }
 
 /* A column of a screen's actions beside a list, such as Files' Open and Up. */
@@ -644,6 +657,7 @@ QComboBox {
   border: 2px solid #B7BFC9;
   border-radius: 10px;
   padding: 6px 12px;
+  min-height: 40px;
   selection-background-color: #1D4FCC;
   selection-color: #FFFFFF;
 }
