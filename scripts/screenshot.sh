@@ -92,6 +92,15 @@ until xdotool search --onlyvisible --pid "$BOTUI_PID" > /dev/null 2>&1; do
   fi
   sleep 0.2
 done
+# Xvfb has no window manager to act on showFullScreen(), so the window would
+# keep Qt's default size.
+read -r width height < <(xdotool getdisplaygeometry)
+for window in $(xdotool search --onlyvisible --pid "$BOTUI_PID"); do
+  if ! xdotool windowmove "$window" 0 0 windowsize "$window" "$width" "$height"; then
+    echo "Couldn't size botui's window to the display." >&2
+    exit 1
+  fi
+done
 sleep "$SETTLE"
 check_running "at startup"
 if ! import -window root "$OUT/0.png"; then

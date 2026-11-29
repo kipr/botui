@@ -12,7 +12,7 @@ The image is the `dev` stage of the repo's root [`Dockerfile`](../Dockerfile):
   packages libkar, pcompiler and kipr (libwallaby).
 - **`dev` stage**: everyday tools (git, fish, ripgrep, fd, fzf, jq, gnupg, ssh
   client), bubblewrap for the agent sandboxes, Claude Code, and Codex.
-- User `code` (UID 1000, home `/home/code`, shell fish).
+- User `dev` (UID 1000, home `/home/dev`); VS Code terminals open fish.
 
 `docker build .` with no target still builds the `builder` stage the main README uses.
 
@@ -53,8 +53,8 @@ Claude Code and Codex keep their state in two shared named volumes:
 
 | Volume          | Mounted at           |
 |-----------------|----------------------|
-| `claude-config` | `/home/code/.claude` |
-| `codex-config`  | `/home/code/.codex`  |
+| `claude-config` | `/home/dev/.claude`  |
+| `codex-config`  | `/home/dev/.codex`   |
 
 Every devcontainer that uses these volume names shares them, so you log in once per
 machine and the login survives rebuilds. Your host's `~/.claude` and `~/.codex`

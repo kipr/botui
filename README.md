@@ -10,7 +10,7 @@ The icons used throughout botui are from the [Font Awesome](https://fontawesome.
 Requirements
 ============
 * [libkar](https://github.com/kipr/libkar), [pcompiler](https://github.com/kipr/pcompiler), and [libwallaby](https://github.com/kipr/libwallaby)
-* CMake 3.x (CMake 4 rejects this project's `cmake_minimum_required`)
+* CMake 3.x (CMake 4 rejects the `cmake_minimum_required` in libkar and pcompiler)
 * Qt 6, OpenSSL, and zlib development files
 ```
 docker compose build
