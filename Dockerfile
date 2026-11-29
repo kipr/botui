@@ -49,11 +49,17 @@ RUN git clone --depth 1 --branch $PCOMPILER_REF https://github.com/kipr/pcompile
 # libav is built without assembly; nothing here depends on its speed. Its C
 # also has pointer type mismatches that GCC 14 made errors; this flag turns
 # them back into warnings, which libwallaby already silences with -w.
+# libwallaby downloads zlib.net's current release, which changes with every
+# zlib release and doesn't arrive as a tarball on GitHub's runners. This pins
+# 1.3.1, the release that was current when v1.2.1 was tagged, from GitHub.
 ARG LIBWALLABY_REF=v1.2.1
 RUN git clone --depth 1 --branch $LIBWALLABY_REF https://github.com/kipr/libwallaby.git /tmp/libwallaby && \
     sed -i 's/--disable-filters/--disable-filters --disable-asm --extra-cflags=-Wno-error=incompatible-pointer-types/' \
         /tmp/libwallaby/module/camera/dependencies/libav/CMakeLists.txt && \
     grep -q -- -Wno-error=incompatible-pointer-types /tmp/libwallaby/module/camera/dependencies/libav/CMakeLists.txt && \
+    sed -i 's|URL https://www.zlib.net/current/zlib.tar.gz|URL https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz URL_HASH SHA256=9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23|' \
+        /tmp/libwallaby/module/camera/dependencies/zlib/CMakeLists.txt && \
+    ! grep -q zlib.net /tmp/libwallaby/module/camera/dependencies/zlib/CMakeLists.txt && \
     cmake -S /tmp/libwallaby -B /tmp/libwallaby/build \
         -Dwith_python_binding=OFF \
         -Dwith_xml_binding=OFF \
