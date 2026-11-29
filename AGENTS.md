@@ -54,7 +54,7 @@ so a failed build looks like success. The executable lands in `deploy/botui`
 (set by `EXECUTABLE_OUTPUT_PATH`); intermediate files are in `build/`. CI runs
 the same commands on every pull request.
 
-The image is Ubuntu 24.04 with its Qt 6.4 packages. It builds botui's three
+The image is Debian 13 with its Qt 6.8 packages. It builds botui's three
 KIPR dependencies from source at the versions wombat-os ships, set by the
 `ARG`s in the `Dockerfile`: [libkar](https://github.com/kipr/libkar) (`.kar`
 archives), [pcompiler](https://github.com/kipr/pcompiler), and libwallaby.
@@ -83,7 +83,7 @@ There's no clean target; delete `build/` and `deploy/` instead. Also delete
 `build/` when switching between Docker and native builds, because the CMake
 cache records absolute paths. The devcontainer mounts the repository at the
 same path as `docker compose`, so they can share `build/` when permissions
-allow. The devcontainer uses the named `ubuntu` account so Dev Containers
+allow. The devcontainer uses the named `dev` account so Dev Containers
 automatically matches its uid/gid to the Linux host's. After changing this
 setting, use **Dev Containers: Rebuild Container** to apply the uid/gid
 update; reopening an existing container isn't enough.

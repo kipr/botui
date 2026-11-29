@@ -1,7 +1,9 @@
-# Pinned so the toolchain doesn't change underneath the build. Newer images ship
-# CMake 4, which rejects the cmake_minimum_required(VERSION 2.8.x) in botui,
-# libkar, and pcompiler. Ubuntu 24.04 provides CMake 3.28 and Qt 6.4.
-FROM ubuntu:24.04 AS botui-base
+# Pinned so the toolchain doesn't change underneath the build. Debian 13 is what
+# the Wayland Wombat builds on: botui needs its Qt 6.8 (6.5 or later, for
+# QDomDocument::ParseResult), and its CMake 3.31 still accepts the
+# cmake_minimum_required(VERSION 2.8.x) in libkar and pcompiler, which CMake 4
+# rejects.
+FROM debian:13 AS botui-base
 
 ENV TZ=America/Chicago
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
@@ -44,12 +46,14 @@ RUN git clone --depth 1 --branch $PCOMPILER_REF https://github.com/kipr/pcompile
 
 # libwallaby's tests stay on: with_tests=OFF fails to configure at v1.2.1.
 # Its bundled libav has x86 inline assembly that current binutils rejects, so
-# libav is built without assembly; nothing here depends on its speed.
+# libav is built without assembly; nothing here depends on its speed. Its C
+# also has pointer type mismatches that GCC 14 made errors; this flag turns
+# them back into warnings, which libwallaby already silences with -w.
 ARG LIBWALLABY_REF=v1.2.1
 RUN git clone --depth 1 --branch $LIBWALLABY_REF https://github.com/kipr/libwallaby.git /tmp/libwallaby && \
-    sed -i 's/--disable-filters/--disable-filters --disable-asm/' \
+    sed -i 's/--disable-filters/--disable-filters --disable-asm --extra-cflags=-Wno-error=incompatible-pointer-types/' \
         /tmp/libwallaby/module/camera/dependencies/libav/CMakeLists.txt && \
-    grep -q -- --disable-asm /tmp/libwallaby/module/camera/dependencies/libav/CMakeLists.txt && \
+    grep -q -- -Wno-error=incompatible-pointer-types /tmp/libwallaby/module/camera/dependencies/libav/CMakeLists.txt && \
     cmake -S /tmp/libwallaby -B /tmp/libwallaby/build \
         -Dwith_python_binding=OFF \
         -Dwith_xml_binding=OFF \
@@ -59,10 +63,15 @@ RUN git clone --depth 1 --branch $LIBWALLABY_REF https://github.com/kipr/libwall
     ldconfig && \
     rm -rf /tmp/libwallaby
 
+# Compose and the devcontainer run as uid/gid 1000, which Debian leaves
+# unassigned. Without an account, that user has no home directory.
+RUN groupadd --gid 1000 dev && \
+    useradd --uid 1000 --gid 1000 --create-home --shell /bin/bash dev
+
 # A stub of wombat-os's network mode file. MODE 2 (Wi-Fi off) stops botui
 # from trying to start the access point, which it does when the file is
 # missing. Writable by any user because the build runs as uid 1000 and Dev
-# Containers can remap the ubuntu account to the Linux host's uid/gid.
+# Containers can remap the dev account to the Linux host's uid/gid.
 RUN mkdir -p /home/kipr/wombat-os/configFiles /home/kipr/Documents/KISS && \
     printf 'MODE 2\nEVENT_MODE false\n' > /home/kipr/wombat-os/configFiles/wifiConnectionMode.txt && \
     chmod -R a+rwX /home/kipr
