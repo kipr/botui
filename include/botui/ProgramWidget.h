@@ -24,7 +24,7 @@ public:
 public slots:
 	void lock();
 	void started();
-	void stoppressed();
+	void stopped();
 	
 private slots:
 	void finished(int exitCode, QProcess::ExitStatus exitStatus);

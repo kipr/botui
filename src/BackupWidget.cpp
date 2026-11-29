@@ -9,7 +9,6 @@
 #include <QRegularExpression>
 
 #include "MenuBar.h"
-#include "StatusBar.h"
 #include "RootController.h"
 #include "SettingsWidget.h"
 #include "AboutWidget.h"

@@ -2,7 +2,6 @@
 #include "ui_SettingsWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include "Calibrate.h"
 #include "Options.h"

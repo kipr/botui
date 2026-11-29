@@ -2,7 +2,6 @@
 #include "ui_ServosWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include "NumpadDialog.h"
 

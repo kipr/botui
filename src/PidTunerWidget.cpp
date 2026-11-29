@@ -17,7 +17,7 @@ PidTunerWidget::PidTunerWidget(Device *device, QWidget *parent)
 	ui(new Ui::PidTunerWidget)
 {
 	ui->setupUi(this);
-	performStandardSetup(tr("PID Tuner"), false);
+	performStandardSetup(tr("PID Tuner"));
 	connect(ui->p, SIGNAL(textChanged(QString)), SLOT(coeffChanged()));
 	connect(ui->i, SIGNAL(textChanged(QString)), SLOT(coeffChanged()));
 	connect(ui->d, SIGNAL(textChanged(QString)), SLOT(coeffChanged()));

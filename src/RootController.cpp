@@ -171,6 +171,12 @@ QWidget *RootController::currentWidget() const
 	return m_stack.isEmpty() ? nullptr : m_stack.top();
 }
 
+QWidget *RootController::widgetBelow(QWidget *widget) const
+{
+	const int index = m_stack.indexOf(widget);
+	return index > 0 ? m_stack.at(index - 1) : nullptr;
+}
+
 void RootController::setDismissable(bool dismissable)
 {
 	m_dismissable = dismissable;

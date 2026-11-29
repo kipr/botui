@@ -2,7 +2,6 @@
 #include "ui_CompilingWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include <QDebug>
 

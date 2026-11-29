@@ -17,7 +17,7 @@ EditorWidget::EditorWidget(Device *device, QWidget *parent)
 	: QWidget(parent),
 	m_device(device),
 	ui(new Ui::EditorWidget),
-	m_menuBar(new MenuBar(this)),
+	m_menuBar(new MenuBar(device, this)),
 	m_currentIndex(0)
 {
 	ui->setupUi(this);

@@ -115,7 +115,7 @@ change done:
    display inside the image and look at the screenshots:
 
    ```bash
-   docker compose run --rm build-botui scripts/screenshot.sh 400,383 200,30
+   docker compose run --rm build-botui scripts/screenshot.sh 595,299 53,30
    ```
 
    Each `X,Y` argument taps the 800×480 screen, and a screenshot is saved
@@ -123,9 +123,11 @@ change done:
    `1.png`, and so on, with botui's output in `botui.log`. The script fails if
    botui exits early, never shows a window, or a screenshot capture fails.
    Screenshot paths are printed only after a successful capture. On the home
-   screen, Programs is at `400,126`, File Manager `400,211`, Motors and Sensors
-   `400,297`, Settings `400,383`, and About `137,30`. Screens below it have
-   Home at `200,30` and Back at `600,30`.
+   screen, Programs is at `200,145`, Motors & Sensors `595,145`, Files
+   `200,299`, Settings `595,299`, About `712,30`, and Power `770,30`. A
+   screen one level below it has Back, labeled Home, at `53,30`; deeper
+   screens have Home at `28,30` and Back right of it, as wide as its label.
+   While a program runs, Stop is at `742,30`.
 
    Programs lists executables at
    `/home/kipr/Documents/KISS/<user>/<project>/bin/botball_user_program`
@@ -163,9 +165,10 @@ keeps them on a stack: `presentWidget()` pushes a screen, fixes it at 800×480,
 shows it full screen, and hides the one below; `dismissWidget()` pops it and
 deletes it if it's owned. `presentDialog()` runs a modal dialog. Most screens
 derive from `StandardWidget` and call `performStandardSetup(title)`, which adds
-the `MenuBar` (Home and Back on every screen below the home screen, and
-per-screen actions) and the `StatusBar` (battery, network, Event Mode
-label).
+the `MenuBar`: Home and Back (labeled with the title of the screen below),
+the title, the running program, Wi-Fi and battery status, per-screen
+actions, and Stop while a program runs. It finds the screens below it on
+`RootController`'s stack each time it's shown.
 
 Each screen is a class in `src/<Name>.cpp` and `include/botui/<Name>.h` with a
 Qt Designer form in `ui/<Name>.ui`, compiled by `uic` into `ui_<Name>.h`. Text
@@ -192,9 +195,10 @@ in `Config.cpp`) that have a `bin/botball_user_program`. `ProgramsWidget::run()`
 starts it through `/usr/bin/script` so the program gets a pseudo-terminal and
 its output isn't held in a buffer; `-e` passes the program's exit code
 through, which is 128 plus the signal number for a crash. `Program` (a
-singleton) owns the `QProcess`; `ProgramWidget` shows its output in a
-`ConsoleWidget`, which treats `\f` as clear and `\a` as a flash, and shows the
-program's A/B/C/X/Y/Z buttons.
+singleton) owns the `QProcess` and remembers the last program's name, run
+time, and how it ended, for the header and Run again. `ProgramWidget` shows
+its output in a `ConsoleWidget`, which treats `\f` as clear and `\a` as a
+flash, and shows the program's A/B/C/X/Y/Z buttons.
 `KovanSerialBridge` also listens on the local socket `org.kipr.botui.Run` and
 runs any executable path a client writes to it.
 
@@ -222,9 +226,8 @@ stored in `/home/kipr/wombat-os/configFiles/wifiConnectionMode.txt`.
 `NetworkManager` reads it, defaulting to access point mode with Event Mode
 off if the file is missing or damaged, and botui writes it with `sed`. Event
 Mode, toggled on the About screen, turns the access point off for
-competitions; its UI state lives in globals (`eventModeEnabled` in
-`StandardWidget.cpp`, `eventModeLabel` in `StatusBar.cpp`,
-`backgroundImageLabel` in `HomeWidget.cpp`).
+competitions. The header and the home screen's Wi-Fi card read it from the
+file each time they're shown.
 
 ### Files and scripts shared with other repositories
 

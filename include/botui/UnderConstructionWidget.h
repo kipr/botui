@@ -9,7 +9,6 @@ namespace Ui
 }
 
 class MenuBar;
-class StatusBar;
 class Device;
 
 class UnderConstructionWidget : public QWidget
@@ -27,7 +26,6 @@ private:
 	Ui::UnderConstructionWidget *ui;
 	Device *m_device;
 	MenuBar *m_menuBar;
-	StatusBar *m_statusBar;
 };
 
 

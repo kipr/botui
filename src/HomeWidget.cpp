@@ -9,10 +9,11 @@
 #include <QVBoxLayout>
 #include <QGridLayout>
 #include <QTimer>
+#include <QPushButton>
+#include <QHBoxLayout>
 
 #include "ui_HomeWidget.h"
 #include "MenuBar.h"
-#include "StatusBar.h"
 #include "RootController.h"
 #include "SettingsWidget.h"
 #include "AboutWidget.h"
@@ -26,46 +27,66 @@
 #include "Program.h"
 #include "UiStandards.h"
 #include "LockScreen.h"
-QLabel *backgroundImageLabel;
+
+namespace
+{
+const QColor accent(0x1D, 0x4F, 0xCC);
+const QColor amber(0xFF, 0xB0, 0x20);
+
+// The tile's text and icon are labels inside the button, so the icon can be
+// larger than the text and sit apart from it. Icons differ in width, so each
+// is centered in the same width to line up the text.
+void setUpTile(QPushButton *tile, const QString &iconName, const QString &text)
+{
+    QHBoxLayout *layout = new QHBoxLayout(tile);
+    layout->setContentsMargins(28, 0, 28, 0);
+    layout->setSpacing(22);
+
+    QLabel *icon = new QLabel(tile);
+    icon->setPixmap(UiStandards::icon(iconName, accent, 42));
+    icon->setFixedWidth(42);
+    icon->setAlignment(Qt::AlignCenter);
+    QLabel *label = new QLabel(text, tile);
+    label->setWordWrap(true);
+    icon->setAttribute(Qt::WA_TransparentForMouseEvents);
+    label->setAttribute(Qt::WA_TransparentForMouseEvents);
+
+    layout->addWidget(icon);
+    layout->addWidget(label, 1);
+    tile->setAccessibleName(text);
+}
+}
+
 HomeWidget::HomeWidget(Device *device, QWidget *parent)
     : StandardWidget(device, parent),
       ui(new Ui::HomeWidget)
 {
     ui->setupUi(this);
-    performStandardSetup(UiStandards::homeString());
+    performStandardSetup(device->serial().isEmpty()
+                             ? device->name()
+                             : device->name() + "-" + device->serial());
 
-    backgroundImageLabel = new QLabel(this);
-    backgroundImageLabel->setGeometry(0, 0, 800, 480);
-    backgroundImageLabel->setPixmap(QPixmap(":/qml/Event_Mode_Background.png"));
-    backgroundImageLabel->setScaledContents(true);
-    backgroundImageLabel->lower();
-    backgroundImageLabel->hide();
+    setUpTile(ui->programs, "file-code", tr("Programs"));
+    setUpTile(ui->motorsSensors, "tachometer-alt", tr("Motors & Sensors"));
+    setUpTile(ui->fileManager, "folder-open", tr("Files"));
+    setUpTile(ui->settings, "cog", tr("Settings"));
 
-    bool defaultEventState = NetworkManager::ref().eventModeState();
+    // Centered so each label stays just above its value instead of the two
+    // spreading over the card's height. Designer can't align a nested layout.
+    ui->wifiCardLayout->setAlignment(ui->wifiFirst, Qt::AlignVCenter);
+    ui->wifiFirst->setAlignment(ui->wifiItem1, Qt::AlignVCenter);
+    ui->wifiCardLayout->setAlignment(ui->wifiItem2, Qt::AlignVCenter);
+    ui->wifiCardLayout->setAlignment(ui->wifiItem3, Qt::AlignVCenter);
 
-    if (defaultEventState)
-    {
-        
-        backgroundImageLabel->show();
-    }
-    qDebug() << "HOME default event state: " << defaultEventState;
     connect(ui->programs, SIGNAL(clicked()), SLOT(programs()));
     connect(ui->fileManager, SIGNAL(clicked()), SLOT(fileManager()));
     connect(ui->motorsSensors, SIGNAL(clicked()), SLOT(motorsSensors()));
     connect(ui->settings, SIGNAL(clicked()), SLOT(settings()));
 
-    // TODO: fix fileManager and then remove this line
-    ui->fileManager->setVisible(true);
-
-    // QAction *lock = menuBar()->addAction(UiStandards::lockString());
-    //  connect(lock, SIGNAL(triggered()), SLOT(lock()));
-    QAction *about = menuBar()->addAction(tr("About"));
-    QAction *shutDown = menuBar()->addAction(tr("Shut Down"));
-    QAction *reboot = menuBar()->addAction(tr("Reboot"));
-    menuBar()->adjustSize();
+    QAction *about = menuBar()->addIconAction("info-circle", tr("About"));
+    QAction *power = menuBar()->addIconAction("power-off", tr("Power"));
     connect(about, SIGNAL(triggered()), SLOT(about()));
-    connect(shutDown, SIGNAL(triggered()), SLOT(shutDown()));
-    connect(reboot, SIGNAL(triggered()), SLOT(reboot()));
+    connect(power, SIGNAL(triggered()), SLOT(power()));
 }
 
 HomeWidget::~HomeWidget()
@@ -73,18 +94,54 @@ HomeWidget::~HomeWidget()
     delete ui;
 }
 
-void HomeWidget::handleEventMode()
+// NetworkManager starts after this widget is built, so the card is filled
+// in when it's shown.
+void HomeWidget::showEvent(QShowEvent *event)
 {
-    qDebug() << "Inside handleEvent Mode HOME";
-    backgroundImageLabel->show();
-
+    StandardWidget::showEvent(event);
+    refreshWifiCard();
 }
-void HomeWidget::updateEventModeLabel()
+
+void HomeWidget::refreshWifiCard()
 {
+    NetworkManager &network = NetworkManager::ref();
+    const bool eventMode = network.eventModeState();
 
-    backgroundImageLabel->hide();
+    QStringList keys;
+    QStringList values;
+    if (eventMode) {
+        keys << tr("Event Mode");
+        values << tr("Wi-Fi is off");
+    } else if (network.getBootUpNetworkMode() == 2 || !network.isOn()) {
+        keys << tr("Wi-Fi");
+        values << tr("Off");
+    } else if (network.getBootUpNetworkMode() == 1) {
+        const QString name = network.currentActiveConnectionName();
+        keys << tr("Network") << tr("IP address");
+        values << (name.isEmpty() ? tr("Not connected") : name) << network.ip4Address();
+    } else {
+        keys << tr("Wi-Fi") << tr("Password") << tr("IP address");
+        values << network.currentActiveConnectionName()
+               << network.activeConnectionPassword()
+               << network.ip4Address();
+    }
 
+    ui->wifiIcon->setPixmap(eventMode ? UiStandards::icon("ban", amber, 28)
+                                      : UiStandards::icon("wifi", accent, 28));
+    QLabel *const keyLabels[] = {ui->wifiKey1, ui->wifiKey2, ui->wifiKey3};
+    QLabel *const valueLabels[] = {ui->wifiValue1, ui->wifiValue2, ui->wifiValue3};
+    for (int i = 0; i < 3; ++i) {
+        const bool shown = i < keys.size() && !values[i].isEmpty();
+        keyLabels[i]->setVisible(shown);
+        valueLabels[i]->setVisible(shown);
+        if (shown) {
+            keyLabels[i]->setText(keys[i]);
+            valueLabels[i]->setText(values[i]);
+        }
+    }
+    UiStandards::setStyleProperty(ui->wifiCard, "eventMode", eventMode);
 }
+
 void HomeWidget::programs()
 {
     RootController::ref().presentWidget(Program::instance()->isRunning()
@@ -109,20 +166,29 @@ void HomeWidget::settings()
 
 void HomeWidget::about()
 {
-    AboutWidget *aboutWidget = new AboutWidget(device());
+    RootController::ref().presentWidget(new AboutWidget(device()));
+}
 
-    connect(aboutWidget, &AboutWidget::eventModeEnabled, this, &HomeWidget::handleEventMode);
-    connect(aboutWidget, &AboutWidget::eventModeDisabled, this, &HomeWidget::updateEventModeLabel);
+void HomeWidget::power()
+{
+    QMessageBox box(this);
+    box.setWindowTitle(tr("Power"));
+    box.setText(tr("Shut Down: then slide the power switch off or unplug the battery.\n\n"
+                   "Reboot: starts rebooting within 10 seconds."));
+    QPushButton *shutDownButton = box.addButton(tr("Shut Down"), QMessageBox::AcceptRole);
+    QPushButton *rebootButton = box.addButton(tr("Reboot"), QMessageBox::AcceptRole);
+    box.addButton(QMessageBox::Cancel);
+    RootController::ref().presentDialog(&box);
 
-    RootController::ref().presentWidget(aboutWidget);
+    if (box.clickedButton() == shutDownButton)
+        shutDown();
+    else if (box.clickedButton() == rebootButton)
+        reboot();
 }
 
 void HomeWidget::shutDown()
 {
 #ifdef WOMBAT
-    if (QMessageBox::question(this, "Shut Down?", "After system halted, slide power switch off or disconnect battery.\n\nContinue?", QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
-        return;
-
     const int ret = QProcess::execute("poweroff");
     if (ret < 0)
         QMessageBox::information(this, "Failed", "Shut down failed.");
@@ -134,9 +200,6 @@ void HomeWidget::shutDown()
 void HomeWidget::reboot()
 {
 #ifdef WOMBAT
-    if (QMessageBox::question(this, "Reboot?", "Please wait up to 10 seconds for the system to begin rebooting.\n\nContinue?", QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
-        return;
-
     // Create the QMessageBox
     QMessageBox *msgBox = new QMessageBox(this);
     msgBox->setWindowTitle("Reboot");

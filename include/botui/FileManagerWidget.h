@@ -22,7 +22,6 @@ public:
 	~FileManagerWidget();
 	
 private slots:
-	void exit();
 	void up();
 	
 	void open();

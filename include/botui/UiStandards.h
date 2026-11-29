@@ -2,6 +2,11 @@
 #define _UISTANDARDS_H_
 
 #include <QString>
+#include <QPixmap>
+
+class QColor;
+class QVariant;
+class QWidget;
 
 class UiStandards
 {
@@ -11,7 +16,9 @@ public:
 	static QString cancelString();
 	static QString lockString();
 	static QString stopString();
-	
+
+	static QPixmap icon(const QString &name, const QColor &color, int size);
+	static void setStyleProperty(QWidget *widget, const char *name, const QVariant &value);
 };
 
 #endif

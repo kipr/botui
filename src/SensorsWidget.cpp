@@ -2,7 +2,6 @@
 #include "ui_SensorsWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "NetworkManager.h"
 #include "NetworkItemModel.h"
 #include "OtherNetworkWidget.h"
@@ -17,7 +16,7 @@
 
 SensorsWidget::SensorsWidget(Device *device, QWidget *parent)
 	: QWidget(parent),
-	m_menuBar(new MenuBar(this)),
+	m_menuBar(new MenuBar(device, this)),
 	ui(new Ui::SensorsWidget)
 {
 	ui->setupUi(this);

@@ -14,7 +14,7 @@ MotorsSensorsWidget::MotorsSensorsWidget(Device *device, QWidget *parent)
 	ui(new Ui::MotorsSensorsWidget)
 {
 	ui->setupUi(this);
-	performStandardSetup(tr("Motors and Sensors"));
+	performStandardSetup(tr("Motors & Sensors"));
 	
 	connect(ui->servos, SIGNAL(clicked()), SLOT(servos()));
 	connect(ui->motors, SIGNAL(clicked()), SLOT(motors()));

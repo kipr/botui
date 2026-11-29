@@ -609,7 +609,9 @@ QString NetworkManager::activeConnectionPassword() const
 // Returns if the active connection is on
 bool NetworkManager::isActiveConnectionOn() const
 {
-  bool activeConnOn;
+  bool activeConnOn = false;
+  if (!m_device)
+    return false;
   if (m_device->activeConnection().path() != "/") // if there is an Active Connection path (i.e. not "/")
   {
     activeConnOn = true;
@@ -624,6 +626,8 @@ bool NetworkManager::isActiveConnectionOn() const
 // Returns the current active connection name
 QString NetworkManager::currentActiveConnectionName() const
 {
+  if (!m_device)
+    return QString();
   QDBusObjectPath activePath = m_device->activeConnection(); // Device's current active connection
 
   OrgFreedesktopNetworkManagerConnectionActiveInterface activeConnObj(
@@ -709,6 +713,8 @@ bool NetworkManager::eventModeState()
 // Returns the network's IPv4 address
 QString NetworkManager::ip4Address() const
 {
+  if (!m_device)
+    return QString();
   QString ipAddr;
   QDBusObjectPath ip4Con = m_device->ip4Config(); // ip4Address path
   OrgFreedesktopNetworkManagerIP4ConfigInterface ip4Object(

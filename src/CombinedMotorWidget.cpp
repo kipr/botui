@@ -17,7 +17,7 @@ CombinedMotorWidget::CombinedMotorWidget(Device *device, QWidget *parent)
 {
 	ui->setupUi(this);
 	
-	performStandardSetup(tr("Motors"), false);
+	performStandardSetup(tr("Motors"));
 	
 	QAction *clearPosition = menuBar()->addAction(tr("Clear Position"));
 	connect(clearPosition, SIGNAL(triggered()), SLOT(clearPosition()));

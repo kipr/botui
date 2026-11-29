@@ -3,7 +3,6 @@
 #include "MenuBar.h"
 #include "AreYouSureDialog.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "EditorWidget.h"
 #include "Config.h"
 #include "Device.h"
@@ -162,7 +161,8 @@ void ProgramsWidget::run()
 	// buffer. Without -e, script exits 0 whatever the program returns.
 	const bool success = Program::instance()->start(
 			"/usr/bin/script",
-			QStringList({"-q", "-e", "-c", cmd, "/dev/null"}));
+			QStringList({"-q", "-e", "-c", cmd, "/dev/null"}),
+			projDir.dirName());
 	if (success)
 		RootController::ref().presentWidget(programWidget);
 	else

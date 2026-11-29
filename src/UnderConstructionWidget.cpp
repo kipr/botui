@@ -2,7 +2,6 @@
 #include "ui_UnderConstructionWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include <QDebug>
 
@@ -10,8 +9,7 @@ UnderConstructionWidget::UnderConstructionWidget(Device *device, QWidget *parent
 	: QWidget(parent),
 	ui(new Ui::UnderConstructionWidget),
 	m_device(device),
-	m_menuBar(new MenuBar(this)),
-	m_statusBar(new StatusBar(this))
+	m_menuBar(new MenuBar(device, this))
 {
 	ui->setupUi(this);
 	QAction *homeAction = m_menuBar->addAction("Home");
@@ -24,8 +22,6 @@ UnderConstructionWidget::UnderConstructionWidget(Device *device, QWidget *parent
 	
 	m_menuBar->setTitle("Under Construction");
 	layout()->setMenuBar(m_menuBar);
-	m_statusBar->loadDefaultWidgets();
-	layout()->addWidget(m_statusBar);
 }
 
 UnderConstructionWidget::~UnderConstructionWidget()

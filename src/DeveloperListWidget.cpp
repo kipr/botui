@@ -1,6 +1,5 @@
 #include "DeveloperListWidget.h" 
 #include "ui_DeveloperListWidget.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include "SystemUtils.h"
 #include "MenuBar.h"

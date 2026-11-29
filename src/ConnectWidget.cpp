@@ -4,7 +4,6 @@
 #include "ui_ConnectWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "NetworkManager.h"
 #include "NetworkItemModel.h"
 #include "OtherNetworkWidget.h"

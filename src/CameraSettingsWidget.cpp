@@ -14,7 +14,7 @@ CameraSettingsWidget::CameraSettingsWidget(Device *device, QWidget *const parent
   , ui(new Ui::CameraSettingsWidget)
 {
   ui->setupUi(this);
-  performStandardSetup(tr("Camera Settings Widget"));
+  performStandardSetup(tr("Camera Settings"));
     
   connect(ui->plus, SIGNAL(clicked()), SLOT(plus()));
   connect(ui->minus, SIGNAL(clicked()), SLOT(minus()));

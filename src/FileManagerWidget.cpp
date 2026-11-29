@@ -27,17 +27,15 @@ FileManagerWidget::FileManagerWidget(Device *device, QWidget *parent)
 	: QWidget(parent),
 	  ui(new Ui::FileManagerWidget),
 	  m_device(device),
-	  m_menuBar(new MenuBar(this)),
+	  m_menuBar(new MenuBar(device, this)),
 	  m_fs(new QFileSystemModel(this)),
 	  m_up(new QAction(tr("Go Up"), this))
 {
 	ui->setupUi(this);
-	m_menuBar->setTitle(tr("File Manager"));
+	m_menuBar->addHomeAndBackButtons();
+	m_menuBar->setTitle(tr("Files"));
 	layout()->setMenuBar(m_menuBar);
-	QAction *ex = new QAction(tr("Exit"), this);
 	connect(m_up, SIGNAL(triggered()), SLOT(up()));
-	connect(ex, SIGNAL(triggered()), SLOT(exit()));
-	m_menuBar->addAction(ex);
 	m_menuBar->addAction(m_up);
 
 	home();
@@ -54,11 +52,6 @@ FileManagerWidget::FileManagerWidget(Device *device, QWidget *parent)
 FileManagerWidget::~FileManagerWidget()
 {
 	delete ui;
-}
-
-void FileManagerWidget::exit()
-{
-	RootController::ref().dismissWidget();
 }
 
 void FileManagerWidget::up()

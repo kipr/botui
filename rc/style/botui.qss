@@ -57,26 +57,193 @@ QPushButton:disabled {
   border: 1px dashed #B7BFC9;
 }
 
-/* The header bar is black; its buttons need a visible edge to read as buttons. */
 MenuBar QPushButton {
-  background-color: #3A4049;
+  background-color: #1D2025;
   color: #FFFFFF;
-  border: 2px solid #6B7480;
+  border: none;
   border-radius: 10px;
   padding: 0 16px;
-  min-height: 44px;
+  min-height: 48px;
   font-size: 18px;
 }
 
 MenuBar QPushButton:pressed {
-  background-color: #525A65;
-  border-color: #6B7480;
+  background-color: #33373E;
 }
 
+/* The header has no room for a dashed edge, so a disabled button loses its fill. */
 MenuBar QPushButton:disabled {
   background-color: #000000;
   color: #9AA3AE;
-  border: 2px dashed #525A65;
+  border: none;
+}
+
+MenuBar QLabel {
+  color: #FFFFFF;
+  background: transparent;
+}
+
+MenuBar QLabel#title {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+MenuBar QPushButton[square="true"] {
+  padding: 0;
+  min-width: 48px;
+  max-width: 48px;
+}
+
+MenuBar QPushButton#back {
+  padding: 0 16px 0 12px;
+}
+
+MenuBar QPushButton#stop {
+  background-color: #C42323;
+  padding: 0 20px 0 18px;
+  font-size: 20px;
+}
+
+MenuBar QPushButton#stop:pressed {
+  background-color: #9F1B1B;
+}
+
+MenuBar QPushButton#runAgain {
+  background-color: #12703E;
+  padding: 0 18px 0 16px;
+}
+
+MenuBar QPushButton#runAgain:pressed {
+  background-color: #0D5730;
+}
+
+MenuBar QPushButton#runningPill {
+  border-radius: 24px;
+  padding: 0;
+}
+
+#runningPill QLabel {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* Run times are monospaced so they don't shift as the seconds change. */
+QLabel#pillTime,
+QLabel#programStateTime {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-weight: 600;
+  color: #C5CBD3;
+}
+
+QLabel#runningDot {
+  background-color: #35C57A;
+  border-radius: 5px;
+}
+
+QFrame#programState {
+  background-color: #1D2025;
+  border-radius: 17px;
+}
+
+#programState QLabel {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+QFrame#programState[kind="crash"] {
+  background-color: #6B1111;
+}
+
+#programState[kind="crash"] QLabel {
+  color: #FFE0E0;
+}
+
+#programState[kind="crash"] QLabel#programStateTime {
+  color: #FFC2C2;
+}
+
+QFrame#programState[kind="warn"] {
+  background-color: #573A00;
+}
+
+#programState[kind="warn"] QLabel {
+  color: #FFE7BD;
+}
+
+#programState[kind="warn"] QLabel#programStateTime {
+  color: #FFD58A;
+}
+
+QLabel#wifiText {
+  font-size: 16px;
+  color: #C5CBD3;
+}
+
+QLabel#batteryText {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+QLabel#batteryText[low="true"] {
+  color: #FF7A7A;
+}
+
+QLabel#eventBadge {
+  background-color: #FFB020;
+  color: #000000;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 3px 9px;
+}
+
+QPushButton[tile="true"] {
+  border-radius: 14px;
+  padding: 0;
+}
+
+QPushButton[tile="true"] QLabel {
+  font-size: 27px;
+  font-weight: 700;
+  color: #07090B;
+  background: transparent;
+}
+
+QFrame#wifiCard {
+  background-color: #FFFFFF;
+  border: 1px solid #B7BFC9;
+  border-radius: 14px;
+}
+
+#wifiCard QLabel {
+  background: transparent;
+}
+
+#wifiCard QLabel[role="key"] {
+  font-size: 16px;
+  font-weight: 600;
+  color: #3B434E;
+}
+
+#wifiCard QLabel[role="value"] {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-size: 25px;
+  font-weight: 700;
+  color: #07090B;
+}
+
+QFrame#wifiCard[eventMode="true"] {
+  background-color: #000000;
+  border-color: #000000;
+}
+
+#wifiCard[eventMode="true"] QLabel[role="key"] {
+  color: #FFB020;
+}
+
+#wifiCard[eventMode="true"] QLabel[role="value"] {
+  font-family: "Atkinson Hyperlegible Next";
+  color: #FFFFFF;
 }
 
 QLineEdit,

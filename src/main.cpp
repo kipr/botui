@@ -2,7 +2,6 @@
 #include "RootController.h"
 #include "RootWindow.h"
 #include "HomeWidget.h"
-#include "StatusBar.h"
 #include "WombatDevice.h"
 #include "FirstRunWizard.h"
 #include "FactoryWidget.h"

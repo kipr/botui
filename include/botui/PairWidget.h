@@ -9,7 +9,6 @@ namespace Ui
 }
 
 class MenuBar;
-class StatusBar;
 class Device;
 
 class PairWidget : public QWidget

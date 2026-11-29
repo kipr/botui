@@ -6,7 +6,6 @@
 #include "ui_OtherNetworkWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include "NetworkManager.h"
 #include "KeyboardDialog.h"

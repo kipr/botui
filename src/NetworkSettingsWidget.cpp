@@ -7,7 +7,6 @@
 #include "ui_NetworkSettingsWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include "ConnectWidget.h"
 #include "ManageNetworksWidget.h"
