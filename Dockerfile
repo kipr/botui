@@ -26,7 +26,9 @@ RUN apt-get update && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# The KIPR libraries botui links against, at the versions wombat-os ships.
+# The KIPR libraries botui links against. libkar and pcompiler are at the
+# versions wombat-os ships; libwallaby is at a master commit, which has the
+# Debian 13 port this branch targets and no longer has the Create API.
 # libwallaby's camera module downloads and builds OpenCV and libav, so its
 # layer takes a while the first time. Each ref sits above its own layer so
 # changing one doesn't rebuild the others.
@@ -44,26 +46,31 @@ RUN git clone --depth 1 --branch $PCOMPILER_REF https://github.com/kipr/pcompile
     cmake --install /tmp/pcompiler/build && \
     rm -rf /tmp/pcompiler
 
-# libwallaby's tests stay on: with_tests=OFF fails to configure at v1.2.1.
+# libwallaby is pinned by commit, which git clone --branch can't take, so it's
+# fetched into an empty repository instead.
+# libwallaby's tests stay on: with_tests=OFF failed to configure at v1.2.1.
 # Its bundled libav has x86 inline assembly that current binutils rejects, so
-# libav is built without assembly; nothing here depends on its speed. Its C
-# also has pointer type mismatches that GCC 14 made errors; this flag turns
-# them back into warnings, which libwallaby already silences with -w.
+# libav is built without assembly; nothing here depends on its speed.
 # libwallaby downloads zlib.net's current release, which changes with every
 # zlib release and doesn't arrive as a tarball on GitHub's runners. This pins
-# 1.3.1, the release that was current when v1.2.1 was tagged, from GitHub.
-ARG LIBWALLABY_REF=v1.2.1
-RUN git clone --depth 1 --branch $LIBWALLABY_REF https://github.com/kipr/libwallaby.git /tmp/libwallaby && \
-    sed -i 's/--disable-filters/--disable-filters --disable-asm --extra-cflags=-Wno-error=incompatible-pointer-types/' \
+# 1.3.1 from GitHub.
+# package_debian is off because libwallaby now packages a .deb after every
+# build, which this image doesn't use.
+ARG LIBWALLABY_REF=f8cf8f0a8698ca83763052e04693519924c2d632
+RUN git init -q /tmp/libwallaby && \
+    git -C /tmp/libwallaby fetch -q --depth 1 https://github.com/kipr/libwallaby.git $LIBWALLABY_REF && \
+    git -C /tmp/libwallaby checkout -q FETCH_HEAD && \
+    sed -i 's/--disable-filters/--disable-filters --disable-asm/' \
         /tmp/libwallaby/module/camera/dependencies/libav/CMakeLists.txt && \
-    grep -q -- -Wno-error=incompatible-pointer-types /tmp/libwallaby/module/camera/dependencies/libav/CMakeLists.txt && \
+    grep -q -- --disable-asm /tmp/libwallaby/module/camera/dependencies/libav/CMakeLists.txt && \
     sed -i 's|URL https://www.zlib.net/current/zlib.tar.gz|URL https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz URL_HASH SHA256=9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23|' \
         /tmp/libwallaby/module/camera/dependencies/zlib/CMakeLists.txt && \
     ! grep -q zlib.net /tmp/libwallaby/module/camera/dependencies/zlib/CMakeLists.txt && \
     cmake -S /tmp/libwallaby -B /tmp/libwallaby/build \
         -Dwith_python_binding=OFF \
         -Dwith_xml_binding=OFF \
-        -Dwith_documentation=OFF && \
+        -Dwith_documentation=OFF \
+        -Dpackage_debian=OFF && \
     cmake --build /tmp/libwallaby/build -j "$(nproc)" && \
     cmake --install /tmp/libwallaby/build && \
     ldconfig && \

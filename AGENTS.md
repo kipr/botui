@@ -55,9 +55,10 @@ so a failed build looks like success. The executable lands in `deploy/botui`
 the same commands on every pull request.
 
 The image is Debian 13 with its Qt 6.8 packages. It builds botui's three
-KIPR dependencies from source at the versions wombat-os ships, set by the
-`ARG`s in the `Dockerfile`: [libkar](https://github.com/kipr/libkar) (`.kar`
-archives), [pcompiler](https://github.com/kipr/pcompiler), and libwallaby.
+KIPR dependencies from source at the refs set by the `ARG`s in the
+`Dockerfile`: [libkar](https://github.com/kipr/libkar) (`.kar` archives) and
+[pcompiler](https://github.com/kipr/pcompiler) at the versions wombat-os
+ships, and libwallaby at a master commit with its Debian 13 port.
 libwallaby downloads and builds OpenCV and libav, so the first
 `docker compose build` takes several minutes; later builds reuse the cached
 layers.
