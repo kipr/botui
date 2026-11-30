@@ -2,11 +2,11 @@
 #include "ui_GuiSettingsWidget.h"
 
 #include "ArrayHelpers.h"
-#include "MechanicalStyle.h"
 #include "Device.h"
 #include "RootController.h"
 #include "ScreenInversion.h"
 #include "ScreenOrientation.h"
+#include "UiStandards.h"
 
 #include <QApplication>
 #include <QShowEvent>
@@ -27,7 +27,8 @@ GuiSettingsWidget::GuiSettingsWidget(Device *device, QWidget *parent)
       ui(new Ui::GuiSettingsWidget())
 {
     ui->setupUi(this);
-    performStandardSetup(tr("GUI Settings"));
+    performStandardSetup(tr("Display"));
+    UiStandards::setButtonIcon(ui->invert_screen, "redo");
 
     // ui->colors->setVisible(false);
     // ui->label->setVisible(false);
@@ -82,7 +83,7 @@ void GuiSettingsWidget::showEvent(QShowEvent *event)
 	bool inverted = false;
 	QString error;
 	if (store.load(&inverted, &error))
-		ui->invert_screen->setText(inverted ? tr("Restore Screen") : tr("Invert Screen"));
+		ui->invert_screen->setText(inverted ? tr("Restore") : tr("Invert"));
 }
 
 void GuiSettingsWidget::updateWidgets()

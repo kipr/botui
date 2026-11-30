@@ -1,10 +1,11 @@
 #include "WombatUpdateWidget.h"
 #include "ui_WombatUpdateWidget.h"
+#include "MessageDialog.h"
+#include "UiStandards.h"
 
 #include <QDir>
 #include <QProcess>
 #include <QDebug>
-#include <QMessageBox>
 
 WombatUpdateWidget::WombatUpdateWidget(Device *device, QWidget *parent)
     : StandardWidget(device, parent),
@@ -14,6 +15,12 @@ WombatUpdateWidget::WombatUpdateWidget(Device *device, QWidget *parent)
   performStandardSetup("Update");
 
   ui->updateConsole->setVisible(false);
+  ui->statusLabel->setVisible(false);
+  UiStandards::setButtonIcon(ui->refresh, "sync-alt");
+  UiStandards::setEmptyText(ui->updateList, tr("Plug in a USB drive with a wombat-os update, then tap Refresh."));
+  connect(ui->updateList, &QListWidget::itemSelectionChanged, this, [this]()
+          { ui->update->setEnabled(!ui->updateList->selectedItems().isEmpty()); });
+  ui->update->setEnabled(false);
 
   connect(ui->update, SIGNAL(clicked()), SLOT(update()));
   connect(ui->refresh, SIGNAL(clicked()), SLOT(refresh()));
@@ -34,9 +41,9 @@ void WombatUpdateWidget::update()
   const QString selectedName = selected.at(0)->text();
 
   // Verify with user that they want to do the update
-  if (QMessageBox::question(this, "Update?",
-                            QString("Are you sure you want to update using %1?").arg(selectedName),
-                            QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+  if (!MessageDialog::confirm(tr("Install this update?"),
+                              tr("Updates the Wombat using %1.").arg(selectedName),
+                              tr("Update")))
     return;
 
   // Disable buttons
@@ -46,18 +53,18 @@ void WombatUpdateWidget::update()
 
   // Mount USB drive
   if (!this->mountUsb("/dev/sda1", WombatUpdateWidget::mountDir) && !this->mountUsb("/dev/sdb1", WombatUpdateWidget::mountDir))
-    QMessageBox::warning(this, "USB not found", "Failed to mount USB device");
+    MessageDialog::inform(tr("USB drive not found"), tr("Plug in a USB drive and try again."));
   else
   {
 
     // Check if selectedName contains ".zip"
     if (!selectedName.contains(".zip", Qt::CaseInsensitive))
     {
-      QMessageBox::warning(this, "File Not Found", "The selected folder is not a .zip folder");
+      MessageDialog::inform(tr("Not an update file"), tr("%1 isn't a .zip file.").arg(selectedName));
     }
     else if (!selectedName.contains("wombat-os", Qt::CaseInsensitive))
     {
-      QMessageBox::warning(this, "File Not Found", "The selected folder is not a valid update file (missing wombat-os)");
+      MessageDialog::inform(tr("Not an update file"), tr("Update files have wombat-os in their name."));
     }
     else
     {
@@ -65,6 +72,7 @@ void WombatUpdateWidget::update()
       ui->updateConsole->setVisible(true);
       ui->selectionWidget->setVisible(false);
       ui->statusLabel->setText("Update progress:");
+      ui->statusLabel->setVisible(true);
 
       // Run update process
       m_updateProc = new QProcess();
@@ -90,7 +98,7 @@ void WombatUpdateWidget::refresh()
 
   // Mount USB drive
   if (!this->mountUsb("/dev/sda1", WombatUpdateWidget::mountDir) && !this->mountUsb("/dev/sdb1", WombatUpdateWidget::mountDir))
-    QMessageBox::warning(this, "USB not found", "Failed to mount USB device");
+    MessageDialog::inform(tr("USB drive not found"), tr("Plug in a USB drive and try again."));
   else
   {
     // Look at each directory
@@ -156,7 +164,9 @@ const QDir WombatUpdateWidget::mountDir = QDir("/mnt");
 
 void WombatUpdateWidget::ethernet()
 {
-  if (QMessageBox::question(this, "Update?", QString("Is your controller connected to the internet over ethernet or Wifi?"), QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+  if (!MessageDialog::confirm(tr("Update online?"),
+                              tr("Is the Wombat connected to the internet over Ethernet or Wi-Fi?"),
+                              tr("It's connected, update")))
   {
     return;
   }
@@ -165,6 +175,7 @@ void WombatUpdateWidget::ethernet()
   ui->updateConsole->setVisible(true);
   ui->selectionWidget->setVisible(false);
   ui->statusLabel->setText("Update progress:");
+  ui->statusLabel->setVisible(true);
 
   // Disables menubar (Back and Home buttons) in StandardWidget
   StandardWidget::disableMenuBar();

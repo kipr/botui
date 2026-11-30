@@ -4,11 +4,12 @@
 #include "ui_ConnectWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "NetworkManager.h"
 #include "NetworkItemModel.h"
 #include "OtherNetworkWidget.h"
 #include "Device.h"
+#include "ListDelegate.h"
+#include "UiStandards.h"
 #include <QDebug>
 #include "Options.h"
 
@@ -19,11 +20,15 @@ ConnectWidget::ConnectWidget(Device *device, QWidget *parent)
 {
 	
 	ui->setupUi(this);
-	performStandardSetup(tr("Connect"));
+	performStandardSetup(tr("Join a network"));
+	UiStandards::setButtonIcon(ui->other, "plus");
+	UiStandards::setButtonIcon(ui->refresh, "sync-alt");
 	
 	m_model->setNetworks(NetworkManager::ref().accessPoints());
 	
+	ui->networks->setItemDelegate(new ListDelegate(this));
 	ui->networks->setModel(m_model);
+	UiStandards::setEmptyText(ui->networks, tr("No networks found. Tap Refresh to look again, or Other network to enter one."));
 	ui->connect->setEnabled(true);
 	m_model->connect(&NetworkManager::ref(), SIGNAL(accessPointAdded(Network)),
 		SLOT(addNetwork(Network)));

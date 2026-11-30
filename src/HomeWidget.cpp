@@ -1,22 +1,16 @@
 #include "HomeWidget.h"
 
 #include <QApplication>
-#include <QMessageBox>
 #include <QLabel>
-#include <QMovie>
-#include <QSize>
 #include <QProcess>
-#include <QVBoxLayout>
-#include <QGridLayout>
 #include <QTimer>
+#include <QPushButton>
 
 #include "ui_HomeWidget.h"
 #include "MenuBar.h"
-#include "StatusBar.h"
 #include "RootController.h"
 #include "SettingsWidget.h"
 #include "AboutWidget.h"
-#include "UnderConstructionWidget.h"
 #include "MotorsSensorsWidget.h"
 #include "ProgramsWidget.h"
 #include "FileManagerWidget.h"
@@ -25,47 +19,60 @@
 #include "ProgramSelectionWidget.h"
 #include "Program.h"
 #include "UiStandards.h"
-#include "LockScreen.h"
-QLabel *backgroundImageLabel;
+#include "MessageDialog.h"
+
+namespace
+{
+const QColor accent(0x1D, 0x4F, 0xCC);
+const QColor amber(0xFF, 0xB0, 0x20);
+
+// Shows what's happening while the command runs, since the screen would
+// otherwise stay as it was until the Wombat goes dark. The delay lets the
+// dialog draw before the command blocks the UI thread.
+int executeBehindBusyDialog(const QString &text, const QString &program)
+{
+    MessageDialog busy(text);
+    busy.setBusy();
+    int ret = 0;
+    QTimer::singleShot(2000, &busy, [&busy, &ret, program]()
+                       {
+        ret = QProcess::execute(program);
+        busy.accept(); });
+    RootController::ref().presentDialog(&busy);
+    return ret;
+}
+}
+
 HomeWidget::HomeWidget(Device *device, QWidget *parent)
     : StandardWidget(device, parent),
       ui(new Ui::HomeWidget)
 {
     ui->setupUi(this);
-    performStandardSetup(UiStandards::homeString());
+    performStandardSetup(device->serial().isEmpty()
+                             ? device->name()
+                             : device->name() + "-" + device->serial());
 
-    backgroundImageLabel = new QLabel(this);
-    backgroundImageLabel->setGeometry(0, 0, 800, 480);
-    backgroundImageLabel->setPixmap(QPixmap(":/qml/Event_Mode_Background.png"));
-    backgroundImageLabel->setScaledContents(true);
-    backgroundImageLabel->lower();
-    backgroundImageLabel->hide();
+    UiStandards::setUpTile(ui->programs, UiStandards::RowTile, "file-code", tr("Programs"));
+    UiStandards::setUpTile(ui->motorsSensors, UiStandards::RowTile, "tachometer-alt", tr("Motors & Sensors"));
+    UiStandards::setUpTile(ui->fileManager, UiStandards::RowTile, "folder-open", tr("Files"));
+    UiStandards::setUpTile(ui->settings, UiStandards::RowTile, "cog", tr("Settings"));
 
-    bool defaultEventState = NetworkManager::ref().eventModeState();
+    // Centered so each label stays just above its value instead of the two
+    // spreading over the card's height. Designer can't align a nested layout.
+    ui->wifiCardLayout->setAlignment(ui->wifiFirst, Qt::AlignVCenter);
+    ui->wifiFirst->setAlignment(ui->wifiItem1, Qt::AlignVCenter);
+    ui->wifiCardLayout->setAlignment(ui->wifiItem2, Qt::AlignVCenter);
+    ui->wifiCardLayout->setAlignment(ui->wifiItem3, Qt::AlignVCenter);
 
-    if (defaultEventState)
-    {
-        
-        backgroundImageLabel->show();
-    }
-    qDebug() << "HOME default event state: " << defaultEventState;
     connect(ui->programs, SIGNAL(clicked()), SLOT(programs()));
     connect(ui->fileManager, SIGNAL(clicked()), SLOT(fileManager()));
     connect(ui->motorsSensors, SIGNAL(clicked()), SLOT(motorsSensors()));
     connect(ui->settings, SIGNAL(clicked()), SLOT(settings()));
 
-    // TODO: fix fileManager and then remove this line
-    ui->fileManager->setVisible(true);
-
-    // QAction *lock = menuBar()->addAction(UiStandards::lockString());
-    //  connect(lock, SIGNAL(triggered()), SLOT(lock()));
-    QAction *about = menuBar()->addAction(tr("About"));
-    QAction *shutDown = menuBar()->addAction(tr("Shut Down"));
-    QAction *reboot = menuBar()->addAction(tr("Reboot"));
-    menuBar()->adjustSize();
+    QAction *about = menuBar()->addIconAction("info-circle", tr("About"));
+    QAction *power = menuBar()->addIconAction("power-off", tr("Power"));
     connect(about, SIGNAL(triggered()), SLOT(about()));
-    connect(shutDown, SIGNAL(triggered()), SLOT(shutDown()));
-    connect(reboot, SIGNAL(triggered()), SLOT(reboot()));
+    connect(power, SIGNAL(triggered()), SLOT(power()));
 }
 
 HomeWidget::~HomeWidget()
@@ -73,18 +80,54 @@ HomeWidget::~HomeWidget()
     delete ui;
 }
 
-void HomeWidget::handleEventMode()
+// NetworkManager starts after this widget is built, so the card is filled
+// in when it's shown.
+void HomeWidget::showEvent(QShowEvent *event)
 {
-    qDebug() << "Inside handleEvent Mode HOME";
-    backgroundImageLabel->show();
-
+    StandardWidget::showEvent(event);
+    refreshWifiCard();
 }
-void HomeWidget::updateEventModeLabel()
+
+void HomeWidget::refreshWifiCard()
 {
+    NetworkManager &network = NetworkManager::ref();
+    const bool eventMode = network.eventModeState();
 
-    backgroundImageLabel->hide();
+    QStringList keys;
+    QStringList values;
+    if (eventMode) {
+        keys << tr("Event Mode");
+        values << tr("Wi-Fi is off");
+    } else if (network.getBootUpNetworkMode() == 2 || !network.isOn()) {
+        keys << tr("Wi-Fi");
+        values << tr("Off");
+    } else if (network.getBootUpNetworkMode() == 1) {
+        const QString name = network.currentActiveConnectionName();
+        keys << tr("Network") << tr("IP address");
+        values << (name.isEmpty() ? tr("Not connected") : name) << network.ip4Address();
+    } else {
+        keys << tr("Wi-Fi") << tr("Password") << tr("IP address");
+        values << network.currentActiveConnectionName()
+               << network.activeConnectionPassword()
+               << network.ip4Address();
+    }
 
+    ui->wifiIcon->setPixmap(eventMode ? UiStandards::icon("ban", amber, 28)
+                                      : UiStandards::icon("wifi", accent, 28));
+    QLabel *const keyLabels[] = {ui->wifiKey1, ui->wifiKey2, ui->wifiKey3};
+    QLabel *const valueLabels[] = {ui->wifiValue1, ui->wifiValue2, ui->wifiValue3};
+    for (int i = 0; i < 3; ++i) {
+        const bool shown = i < keys.size() && !values[i].isEmpty();
+        keyLabels[i]->setVisible(shown);
+        valueLabels[i]->setVisible(shown);
+        if (shown) {
+            keyLabels[i]->setText(keys[i]);
+            valueLabels[i]->setText(values[i]);
+        }
+    }
+    UiStandards::setStyleProperty(ui->wifiCard, "eventMode", eventMode);
 }
+
 void HomeWidget::programs()
 {
     RootController::ref().presentWidget(Program::instance()->isRunning()
@@ -109,98 +152,40 @@ void HomeWidget::settings()
 
 void HomeWidget::about()
 {
-    AboutWidget *aboutWidget = new AboutWidget(device());
+    RootController::ref().presentWidget(new AboutWidget(device()));
+}
 
-    connect(aboutWidget, &AboutWidget::eventModeEnabled, this, &HomeWidget::handleEventMode);
-    connect(aboutWidget, &AboutWidget::eventModeDisabled, this, &HomeWidget::updateEventModeLabel);
+void HomeWidget::power()
+{
+    MessageDialog dialog(tr("Power"));
+    QPushButton *shutDownOption = dialog.addOption("power-off", tr("Shut Down"),
+        tr("Then slide the power switch off or unplug the battery"), "danger");
+    QPushButton *rebootOption = dialog.addOption("redo", tr("Reboot"),
+        tr("Starts rebooting within 10 seconds"));
+    dialog.addButton(UiStandards::cancelString(), QDialog::Rejected);
+    RootController::ref().presentDialog(&dialog);
 
-    RootController::ref().presentWidget(aboutWidget);
+    if (dialog.clickedButton() == shutDownOption)
+        shutDown();
+    else if (dialog.clickedButton() == rebootOption)
+        reboot();
 }
 
 void HomeWidget::shutDown()
 {
 #ifdef WOMBAT
-    if (QMessageBox::question(this, "Shut Down?", "After system halted, slide power switch off or disconnect battery.\n\nContinue?", QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
-        return;
-
-    const int ret = QProcess::execute("poweroff");
-    if (ret < 0)
-        QMessageBox::information(this, "Failed", "Shut down failed.");
+    if (executeBehindBusyDialog(tr("Shutting down…"), "poweroff") < 0)
+        MessageDialog::inform(tr("Shut down failed"), tr("The Wombat couldn't start shutting down."));
 #else
-    QMessageBox::information(this, "Not Available", "Shut down is not available on this controller.");
+    MessageDialog::inform(tr("Not available"), tr("Shut down isn't available on this controller."));
 #endif
 }
 
 void HomeWidget::reboot()
 {
 #ifdef WOMBAT
-    if (QMessageBox::question(this, "Reboot?", "Please wait up to 10 seconds for the system to begin rebooting.\n\nContinue?", QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
-        return;
-
-    // Create the QMessageBox
-    QMessageBox *msgBox = new QMessageBox(this);
-    msgBox->setWindowTitle("Reboot");
-    msgBox->setMaximumSize(500, 480); // Limit the size of the QMessageBox
-    msgBox->setStandardButtons(QMessageBox::NoButton);
-
-    // Create QLabel for the GIF
-    QLabel *gifLabel = new QLabel();
-    gifLabel->setAlignment(Qt::AlignCenter); // Center the GIF label
-
-    // Create QLabel for the message text
-    QLabel *messageLabel = new QLabel("Rebooting now...");
-    messageLabel->setAlignment(Qt::AlignCenter); // Center the message label
-
-    // Create a container widget and a new vertical layout
-    QWidget *container = new QWidget();
-    QVBoxLayout *vLayout = new QVBoxLayout(container);
-
-    // Add the GIF label and message label to the vertical layout
-    vLayout->addWidget(gifLabel);
-    vLayout->addWidget(messageLabel);
-
-    // Adjust the vertical layout spacing and margins
-    vLayout->setSpacing(10);
-    vLayout->setContentsMargins(10, 10, 10, 10);
-
-    // Set the layout of the container
-    container->setLayout(vLayout);
-
-    // Access the internal layout of the QMessageBox
-    QGridLayout *msgBoxLayout = qobject_cast<QGridLayout *>(msgBox->layout());
-    if (msgBoxLayout)
-    {
-        msgBoxLayout->addWidget(container, 0, 0, 1, msgBoxLayout->columnCount());
-    }
-
-    // Setup and start the GIF movie
-    QMovie *movie = new QMovie("://qml/botguy_noMargin.gif");
-    movie->setScaledSize(QSize(200, 240));
-    gifLabel->setMovie(movie);
-    movie->start();
-
-    // Show the QMessageBox non-blocking
-    msgBox->setText(""); // Hide the default text to avoid duplication
-    msgBox->show();
-
-    // Debug information
-    qDebug() << "Message box displayed, starting reboot sequence...";
-
-    // Use a QTimer to delay the reboot process
-    QTimer::singleShot(2000, this, [this, msgBox]()
-                       {
-        qDebug() << "Rebooting the system...";
-        // Reboot the system
-       QProcess::execute("reboot");
-
-
-        msgBox->close(); });
-
+    executeBehindBusyDialog(tr("Rebooting…"), "reboot");
 #else
-    QMessageBox::information(this, "Not Available", "Reboot is not available on this controller.");
+    MessageDialog::inform(tr("Not available"), tr("Reboot isn't available on this controller."));
 #endif
-}
-void HomeWidget::lock()
-{
-    LockScreen::lock();
 }

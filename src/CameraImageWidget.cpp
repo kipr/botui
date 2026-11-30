@@ -62,8 +62,6 @@ void CameraImageWidget::paintEvent(QPaintEvent *event)
 
 	painter.drawImage(width() / 2 - m_resizedImage.width() / 2, height() / 2 - m_resizedImage.height() / 2, m_resizedImage,
 		0, 0, m_resizedImage.width(), m_resizedImage.height());
-	painter.drawRect(width() / 2 - m_resizedImage.width() / 2, height() / 2 - m_resizedImage.height() / 2,
-		m_resizedImage.width() - 1, m_resizedImage.height() - 1);
 }
 
 void CameraImageWidget::mousePressEvent(QMouseEvent *event)

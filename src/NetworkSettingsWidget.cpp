@@ -3,26 +3,21 @@
 #ifdef NETWORK_ENABLED
 #include "org_freedesktop_NetworkManager_Connection_Active.h"
 #include "NetworkSettingsWidget.h"
-#include "NetworkStatusWidget.h"
 #include "ui_NetworkSettingsWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include "ConnectWidget.h"
 #include "ManageNetworksWidget.h"
 
 #include "NetworkManager.h"
 #include "SystemUtils.h"
-#include <QMessageBox>
+#include "MessageDialog.h"
+#include "UiStandards.h"
+#include <QButtonGroup>
 #include <QTimer>
-#include <QMovie>
-#include <QLabel>
 #include <QDebug>
 #include <QProcess>
-#include <QVBoxLayout>
-#include <QGridLayout>
-#include <QSize>
 #include <unistd.h>
 
 #define NM_STATE_CONNECTED_GLOBAL 70;
@@ -31,10 +26,14 @@ QString WOMBAT_NAME;
 QString INITIAL_CONNECTION_CONFIG;
 
 NetworkSettingsWidget::NetworkSettingsWidget(Device *device, QWidget *parent)
-		: StandardWidget(device, parent), ui(new Ui::NetworkSettingsWidget), enableCoolOffTimer(new QTimer(this)), msgBox(nullptr)
+		: StandardWidget(device, parent), ui(new Ui::NetworkSettingsWidget), enableCoolOffTimer(new QTimer(this))
 {
 	ui->setupUi(this);
-	performStandardSetup(tr("Network Settings"));
+	performStandardSetup(tr("Network"));
+	m_modes = UiStandards::setUpSegments(ui->mode, { tr("Access point"), tr("Client"), tr("Off") });
+	m_bands = UiStandards::setUpSegments(ui->band, { tr("2.4 GHz"), tr("5 GHz") });
+	UiStandards::setButtonIcon(ui->ConnectButton, "wifi");
+	UiStandards::setButtonIcon(ui->ManageButton, "lock");
 
 	bool initializeEventState = NetworkManager::ref().eventModeState();
 
@@ -54,12 +53,22 @@ NetworkSettingsWidget::NetworkSettingsWidget(Device *device, QWidget *parent)
 
 	QObject::connect(ui->ConnectButton, SIGNAL(clicked()), SLOT(connect()));
 	QObject::connect(ui->ManageButton, SIGNAL(clicked()), SLOT(manage()));
-	QObject::connect(ui->toggleSwitch, SIGNAL(stateChanged(int)), this, SLOT(toggleChanged()));
+	QObject::connect(m_bands, &QButtonGroup::idToggled, this, [this](int, bool checked) {
+		if (checked)
+			toggleChanged();
+	});
 	QObject::connect(&NetworkManager::ref(),
 									 &NetworkManager::stateChangedBandBouncer,
 									 this,
 									 &NetworkSettingsWidget::onStateChanged);
-	NetworkManager::ref().connect(ui->connectionModeSelect, SIGNAL(currentIndexChanged(int)), this, SLOT(indexChanged(int)));
+	// setMode() checks a mode with this blocked, so only a tap asks first. A
+	// tap unchecks the mode it leaves before checking the new one.
+	QObject::connect(m_modes, &QButtonGroup::idToggled, this, [this, previous = 0](int id, bool checked) mutable {
+		if (checked)
+			chooseMode(id, previous);
+		else
+			previous = id;
+	});
 
 	ui->ConnectButton->setVisible(true);
 	ui->ManageButton->setVisible(true);
@@ -76,11 +85,8 @@ NetworkSettingsWidget::NetworkSettingsWidget(Device *device, QWidget *parent)
 void NetworkSettingsWidget::eventModeEnabledState()
 {
 	// Basically, turn off all interactive widgets
-	ui->connectionModeSelect->clear();
-	ui->connectionModeSelect->addItems({"Event Mode"});
-	ui->connectionModeSelect->setEnabled(true);
-	ui->connectionModeSelect->setCurrentIndex(0);
-	ui->toggleSwitch->setEnabled(false);
+	ui->mode->setVisible(false);
+	ui->band->setEnabled(false);
 
 	ui->ConnectButton->setEnabled(false);
 	ui->ManageButton->setEnabled(false);
@@ -100,32 +106,26 @@ void NetworkSettingsWidget::eventModeDisabledState()
 
 	if (RASPBERRYPI_TYPE_SETTINGS == "3B+") // if RaspberryPi is 3B+
 	{
-		ui->TwoFourGHZLabel->setEnabled(true); // Enable 2.4GHz label
-		ui->FiveGHZLabel->setEnabled(true);	 // Enable 5GHz label
 		if (INITIAL_CONNECTION_CONFIG.contains("band=a")) // If currently on 5GHz band
 		{
-			ui->toggleSwitch->setChecked(true); // 5GHz toggle side
-			ui->toggleSwitch->setEnabled(true); // If 3B+, can switch between 2.4GHz and 5GHz
+			m_bands->button(1)->setChecked(true);
+			ui->band->setEnabled(true); // If 3B+, can switch between 2.4GHz and 5GHz
 		}
 		else if (INITIAL_CONNECTION_CONFIG.contains("band=bg"))
 		{
-			ui->toggleSwitch->setChecked(false); // 2.4GHz toggle side
-			ui->toggleSwitch->setEnabled(true);	 // If 3B+, can switch between 2.4GHz and 5GHz
+			m_bands->button(0)->setChecked(true);
+			ui->band->setEnabled(true);	 // If 3B+, can switch between 2.4GHz and 5GHz
 		}
 	}
 
 	else if (RASPBERRYPI_TYPE_SETTINGS == "3B")
 	{
-		ui->toggleSwitch->setChecked(false); // 2.4GHz toggle side
-		ui->toggleSwitch->setEnabled(false); // If 3B, can only use 2.4GHz
-		ui->TwoFourGHZLabel->setEnabled(false); //Grey out 2.4GHz label
-		ui->FiveGHZLabel->setEnabled(false); //Grey out 5GHz label
+		m_bands->button(0)->setChecked(true);
+		ui->band->setEnabled(false); // If 3B, can only use 2.4GHz
 	}
 
-	ui->connectionModeSelect->clear();
-	ui->connectionModeSelect->addItems({"AP Mode", "Client Mode", "Wifi Off"});
-	ui->connectionModeSelect->setCurrentIndex(0);
-	ui->connectionModeSelect->setEnabled(true);
+	ui->eventModeNotice->setVisible(false);
+	m_modes->button(0)->setChecked(true);
 }
 
 QString NetworkSettingsWidget::getRaspberryPiType()
@@ -189,32 +189,30 @@ void NetworkSettingsWidget::toggleChanged()
 {
 
 	// StandardWidget::disableMenuBar();
-	ui->toggleSwitch->setEnabled(false);
+	ui->band->setEnabled(false);
 	QString currentConfig = NetworkManager::ref().getAPConnectionConfig();
 	QString newBand;
 	int newChannel;
 	qDebug() << "toggle changed";
 	qDebug() << "Current Config after toggle click: " << currentConfig;
 
-	// Puts the toggle back, blocked so it doesn't call toggleChanged() again.
-	// setChecked() during the click wouldn't update the state QCheckBox last
-	// reported, so the next tap wouldn't emit stateChanged().
-	const auto setToggle = [this](Qt::CheckState state)
+	// Puts the band back, blocked so it doesn't call toggleChanged() again.
+	const auto setBand = [this](int band)
 	{
-		const QSignalBlocker blocker(ui->toggleSwitch);
-		ui->toggleSwitch->setCheckState(state);
+		const QSignalBlocker blocker(m_bands);
+		m_bands->button(band)->setChecked(true);
 	};
 
 	if (currentConfig.contains("band=a")) // Currently set to 5GHz band
 	{
-		if (QMessageBox::question(this, "Change Wifi Band?",
-															QString("You are about to change your Wifi Band from 5GHz to 2.4GHz. \n Do you want to continue?"),
-															QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+		if (!MessageDialog::confirm(tr("Switch Wi-Fi to 2.4 GHz?"),
+															tr("Changes this Wombat's Wi-Fi band from 5 GHz to 2.4 GHz."),
+															tr("Switch")))
 		{
 
 			StandardWidget::enableMenuBar();
-			setToggle(Qt::Checked); // Keep on 5GHz toggle side
-			ui->toggleSwitch->setEnabled(true);
+			setBand(1); // Keep on 5GHz
+			ui->band->setEnabled(true);
 
 			return;
 		}
@@ -224,14 +222,14 @@ void NetworkSettingsWidget::toggleChanged()
 	}
 	else if (currentConfig.contains("band=bg"))
 	{
-		if (QMessageBox::question(this, "Change Wifi Band?",
-															QString("You are about to change your Wifi Band from 2.4GHz to 5GHz. \n Do you want to continue?"),
-															QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+		if (!MessageDialog::confirm(tr("Switch Wi-Fi to 5 GHz?"),
+															tr("Changes this Wombat's Wi-Fi band from 2.4 GHz to 5 GHz."),
+															tr("Switch")))
 		{
 
 			StandardWidget::enableMenuBar();
-			setToggle(Qt::Unchecked); // Keep on 2.4GHz toggle side
-			ui->toggleSwitch->setEnabled(true);
+			setBand(0); // Keep on 2.4GHz
+			ui->band->setEnabled(true);
 
 			return;
 		}
@@ -241,8 +239,8 @@ void NetworkSettingsWidget::toggleChanged()
 	else // No AP connection to change, e.g. one was never created
 	{
 		qWarning() << "No Wifi band in the AP config; not changing it.";
-		setToggle(ui->toggleSwitch->isChecked() ? Qt::Unchecked : Qt::Checked);
-		ui->toggleSwitch->setEnabled(true);
+		setBand(m_bands->checkedId() == 1 ? 0 : 1);
+		ui->band->setEnabled(true);
 		return;
 	}
 
@@ -258,14 +256,7 @@ void NetworkSettingsWidget::onStateChanged(const QString &oldBand, const QString
 	if ((oldBand != newBand) || (oldChannel != newChannel))
 	{
 
-		if (msgBox)
-		{
-			msgBox->hide();
-			delete msgBox;
-			msgBox = nullptr;
-		}
-
-		ui->toggleSwitch->setEnabled(true); // Re-enable the toggle switch
+		ui->band->setEnabled(true); // Re-enable the band
 		StandardWidget::enableMenuBar();
 
 		qDebug() << "Wifi band change completed.";
@@ -277,62 +268,10 @@ void NetworkSettingsWidget::onStateChanged(const QString &oldBand, const QString
 }
 void NetworkSettingsWidget::rebootBox()
 {
-
-	if (!msgBox)
-	{
-		// Create the QMessageBox
-		msgBox = new QMessageBox(this);
-		msgBox->setWindowTitle("Switch Wifi Bands");
-		msgBox->setMaximumSize(500, 480); // Limit the size of the QMessageBox
-		msgBox->setStandardButtons(QMessageBox::NoButton);
-
-		// Create QLabel for the GIF
-		QLabel *gifLabel = new QLabel();
-		gifLabel->setAlignment(Qt::AlignCenter); // Center the GIF label
-
-		// Create QLabel for the message text
-		QLabel *messageLabel = new QLabel("Switching Bands Now...");
-		messageLabel->setAlignment(Qt::AlignCenter); // Center the message label
-
-		// Create a container widget and a new vertical layout
-		QWidget *container = new QWidget();
-		QVBoxLayout *vLayout = new QVBoxLayout(container);
-
-		// Add the GIF label and message label to the vertical layout
-		vLayout->addWidget(gifLabel);
-		vLayout->addWidget(messageLabel);
-
-		// Adjust the vertical layout spacing and margins
-		vLayout->setSpacing(10);
-		vLayout->setContentsMargins(10, 10, 10, 10);
-
-		// Set the layout of the container
-		container->setLayout(vLayout);
-
-		// Access the internal layout of the QMessageBox
-		QGridLayout *msgBoxLayout = qobject_cast<QGridLayout *>(msgBox->layout());
-		if (msgBoxLayout)
-		{
-			msgBoxLayout->addWidget(container, 0, 0, 1, msgBoxLayout->columnCount());
-		}
-		else
-		{
-			qDebug() << "msgBoxLayout is nullptr!"; // Debugging message if layout is nullptr
-		}
-
-		// Setup and start the GIF movie
-		QMovie *movie = new QMovie("://qml/botguy_noMargin.gif");
-		movie->setScaledSize(QSize(200, 240));
-		gifLabel->setMovie(movie);
-		movie->start();
-
-		// Show the QMessageBox non-blocking
-		msgBox->setText(""); // Hide the default text to avoid duplication
-	}
-	msgBox->show();
-
-	// Debug information
-	qDebug() << "Message box displayed, starting wifi band change sequence...";
+	MessageDialog busy(tr("Switching Wi-Fi bands…"));
+	busy.setBusy();
+	QObject::connect(&NetworkManager::ref(), &NetworkManager::stateChangedBandBouncer, &busy, &QDialog::accept);
+	RootController::ref().presentDialog(&busy);
 }
 void NetworkSettingsWidget::editWifiConnectionMode(int newMode)
 {
@@ -359,6 +298,62 @@ void NetworkSettingsWidget::editWifiConnectionMode(int newMode)
     }
 }
 
+
+// Leaving access point mode disconnects every laptop on the Wombat's network,
+// which may be where its programs are being written.
+void NetworkSettingsWidget::chooseMode(int mode, int previous)
+{
+	// The current mode stays checked while asking, so updateInformation()
+	// finds nothing to change in the meantime.
+	const auto check = [this](int id)
+	{
+		const QSignalBlocker blocker(m_modes);
+		m_modes->button(id)->setChecked(true);
+	};
+	check(previous);
+
+	const QString apName = NetworkManager::ref().getAPName();
+	QString title;
+	QString text;
+	QString action;
+	QString busyTitle;
+	if (mode == 0)
+	{
+		title = tr("Turn on the access point?");
+		text = tr("The Wombat makes its own Wi-Fi network, %1, for laptops to join.").arg(apName);
+		action = tr("Turn on");
+		busyTitle = tr("Turning on the access point…");
+	}
+	else if (mode == 1)
+	{
+		title = tr("Switch to client mode?");
+		text = tr("The Wombat joins a saved network, or one you choose in Join a network.");
+		action = tr("Switch");
+		busyTitle = tr("Switching to client mode…");
+	}
+	else
+	{
+		title = tr("Turn Wi-Fi off?");
+		text = tr("The Wombat can't be reached over Wi-Fi until you turn it back on.");
+		action = tr("Turn off");
+		busyTitle = tr("Turning Wi-Fi off…");
+	}
+	if (previous == 0)
+		text += " " + tr("Laptops connected to %1 will disconnect.").arg(apName);
+
+	if (!MessageDialog::confirm(title, text, action))
+		return;
+
+	MessageDialog busy(busyTitle);
+	busy.setBusy();
+	// Gives the dialog time to draw before indexChanged() blocks the UI thread.
+	QTimer::singleShot(300, &busy, [this, &busy, check, mode]() {
+		check(mode);
+		indexChanged(mode);
+		busy.accept();
+	});
+	RootController::ref().presentDialog(&busy);
+}
 
 void NetworkSettingsWidget::indexChanged(int index)
 {
@@ -391,10 +386,6 @@ void NetworkSettingsWidget::indexChanged(int index)
 
 NetworkSettingsWidget::~NetworkSettingsWidget()
 {
-	if (msgBox)
-	{
-		msgBox->deleteLater(); // or delete msgBox; if you want to directly delete
-	}
 	delete ui;
 	delete enableCoolOffTimer;
 }
@@ -420,7 +411,7 @@ void NetworkSettingsWidget::updateInformation()
 
 	if (!on) // wifi is off
 	{
-		ui->connectionModeSelect->setCurrentText("Wifi Off");
+		setMode(2);
 		ui->state->setText("OFF");
 		ui->ssid->setText(" ");
 		ui->ip->setText(" ");
@@ -431,14 +422,14 @@ void NetworkSettingsWidget::updateInformation()
 
 		if (NetworkManager::ref().currentActiveConnectionName() != NetworkManager::ref().getAPName()) // if current mode isn't AP
 		{
-			ui->connectionModeSelect->setCurrentIndex(1);
+			setMode(1);
 			ui->state->setText(on ? tr("ON") : tr("OFF"));
 			ui->ssid->setText(NetworkManager::ref().currentActiveConnectionName());
 			ui->ip->setText(NetworkManager::ref().ip4Address());
 		}
 		else // if current mode is AP
 		{
-			ui->connectionModeSelect->setCurrentIndex(0);
+			setMode(0);
 			ui->state->setText(on ? tr("ON") : tr("OFF"));
 			ui->ssid->setText(NetworkManager::ref().currentActiveConnectionName());
 			ui->ip->setText(NetworkManager::ref().ip4Address());
@@ -448,7 +439,21 @@ void NetworkSettingsWidget::updateInformation()
 
 	Network active = NetworkManager::ref().active();
 
-	ui->security->setText(active.securityString());
+	ui->security->setText(ui->ssid->text().trimmed().isEmpty() ? QString() : active.securityString());
+	UiStandards::hideBlankInfoRows(ui->statusPane);
+}
+
+// Event Mode keeps Wi-Fi off and hides the mode, so it isn't changed then.
+// The mode follows Wi-Fi without asking, as a tap does.
+void NetworkSettingsWidget::setMode(int mode)
+{
+	if (ui->mode->isHidden() || m_modes->checkedId() == mode)
+		return;
+	{
+		const QSignalBlocker blocker(m_modes);
+		m_modes->button(mode)->setChecked(true);
+	}
+	indexChanged(mode);
 }
 
 void NetworkSettingsWidget::stateChanged(const NetworkManager::State &newState, const NetworkManager::State &oldState)

@@ -23,6 +23,7 @@ public:
 	void initialize(RootWindow *window, QWidget *rootPage);
 	unsigned int depth() const;
 	QWidget *currentWidget() const;
+	QWidget *widgetBelow(QWidget *widget) const;
 
 	void setDismissable(bool dismissable);
 	bool isDismissable() const;

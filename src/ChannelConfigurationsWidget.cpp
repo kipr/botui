@@ -6,45 +6,17 @@
 #include "ChannelsWidget.h"
 #include "ChannelConfigurationsModel.h"
 #include "MenuBar.h"
+#include "ListDelegate.h"
+#include "UiStandards.h"
+#include "MessageDialog.h"
 
 #include <QItemSelection>
 #include <QFileInfo>
-#include <QItemDelegate>
-#include <QPainter>
 #include <QDir>
 #include <QDebug>
 
 #include <kipr/camera/camera.hpp>
 #include <kipr/config/config.hpp>
-
-class ConfigItemDelegate : public QItemDelegate
-{
-public:
-	ConfigItemDelegate(ChannelConfigurationsWidget *parent = 0)
-		: QItemDelegate(parent),
-		m_star(QIcon(":/icons/star.png").pixmap(16, 16))
-	{
-	}
-	
-	void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
-	{
-		QItemDelegate::paint(painter, option, index);
-		ChannelConfigurationsWidget *w = qobject_cast<ChannelConfigurationsWidget *>(parent());
-		if(!w->isDefaultPath(index)) return;
-		
-		const QPoint right = option.rect.topRight();
-		painter->drawPixmap(right.x() - 24, right.y() + option.rect.height() / 2 - 8,
-			16, 16, m_star);
-	}
-	
-	QSize sizeHint(const QStyleOptionViewItem & option, const QModelIndex & index) const
-	{
-		return QSize(0, 22);
-	}
-	
-private:
-	QPixmap m_star;
-};
 
 ChannelConfigurationsWidget::ChannelConfigurationsWidget(Device *device, QWidget *parent)
 	: StandardWidget(device, parent),
@@ -54,11 +26,16 @@ ChannelConfigurationsWidget::ChannelConfigurationsWidget(Device *device, QWidget
 	m_defaultPath("")
 {
 	ui->setupUi(this);
-	performStandardSetup(tr("Channel Configurations"));
+	performStandardSetup(tr("Camera channels"));
 	//menuBar()->addAction(m_import);
+	UiStandards::setButtonIcon(ui->edit, "pen");
+	UiStandards::setButtonIcon(ui->rename, "i-cursor");
+	UiStandards::setButtonIcon(ui->default_, "check");
+	UiStandards::setButtonIcon(ui->add, "plus");
+	UiStandards::setButtonIcon(ui->remove, "trash-alt");
 	
 	ui->configs->setModel(m_model);
-	ui->configs->setItemDelegate(new ConfigItemDelegate(this));
+	ui->configs->setItemDelegate(new ListDelegate(this));
 	
 	ui->configs->setRootIndex(m_model->index(m_model->rootPath()));
 
@@ -154,7 +131,11 @@ void ChannelConfigurationsWidget::remove()
 {
 	QItemSelection selection = ui->configs->selectionModel()->selection();
 	if(selection.indexes().size() != 1) return;
-	QFile::remove(m_model->filePath(selection.indexes()[0]));
+	const QModelIndex index = selection.indexes()[0];
+	if(!MessageDialog::confirm(tr("Delete %1?").arg(m_model->fileInfo(index).baseName()),
+		tr("Its channels are deleted with it. This can't be undone."),
+		tr("Delete"), QStringLiteral("danger"))) return;
+	QFile::remove(m_model->filePath(index));
 	currentChanged(QModelIndex());
 }
 

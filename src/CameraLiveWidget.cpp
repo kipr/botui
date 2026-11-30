@@ -25,7 +25,7 @@ CameraLiveWidget::CameraLiveWidget(Device *device, QWidget *parent)
   u_model(new CameraConfigModel(this))
 {
   ui->setupUi(this);
-  performStandardSetup(tr("Camera"), false);
+  performStandardSetup(tr("Camera"));
 
   ui->config->setModel(m_model);
   ui->config->setRootModelIndex(m_model->index(m_model->rootPath()));

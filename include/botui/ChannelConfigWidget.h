@@ -1,7 +1,7 @@
 #ifndef _CHANNELCONFIGWIDGET_H_
 #define _CHANNELCONFIGWIDGET_H_
 
-#include <QWidget>
+#include "StandardWidget.h"
 
 #include <kipr/config/config.hpp>
 
@@ -9,11 +9,11 @@ using namespace kipr::config;
 
 #include <QModelIndex>
 
-class ChannelConfigWidget : public QWidget
+class ChannelConfigWidget : public StandardWidget
 {
 Q_OBJECT
 public:
-	ChannelConfigWidget(const QModelIndex &index, QWidget *parent = 0);
+	ChannelConfigWidget(Device *device, const QModelIndex &index, QWidget *parent = 0);
 	virtual ~ChannelConfigWidget();
 	
 	Q_PROPERTY(Config config READ config WRITE setConfig NOTIFY configChanged)

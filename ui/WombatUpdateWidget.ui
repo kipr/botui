@@ -14,141 +14,187 @@
    <string>Update</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="spacing">
+    <number>12</number>
+   </property>
    <property name="leftMargin">
-    <number>6</number>
+    <number>14</number>
    </property>
    <property name="topMargin">
-    <number>6</number>
+    <number>14</number>
    </property>
    <property name="rightMargin">
-    <number>6</number>
+    <number>14</number>
    </property>
    <property name="bottomMargin">
-    <number>0</number>
+    <number>14</number>
    </property>
    <item>
     <widget class="QLabel" name="statusLabel">
-     <property name="font">
-      <font>
-       <pointsize>22</pointsize>
-      </font>
-     </property>
      <property name="text">
-      <string>Select an update:</string>
+      <string>Update progress:</string>
+     </property>
+     <property name="role" stdset="0">
+      <string>key</string>
      </property>
     </widget>
    </item>
    <item>
-    <widget class="QWidget" name="selectionWidget" native="true">
-     <layout class="QHBoxLayout" name="horizontalLayout">
+    <widget class="QWidget" name="selectionWidget">
+     <layout class="QHBoxLayout" name="panes" stretch="1,1">
+      <property name="spacing">
+       <number>12</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
       <item>
-       <widget class="QListWidget" name="updateList">
-        <property name="font">
-         <font>
-          <pointsize>22</pointsize>
-         </font>
+       <widget class="QFrame" name="usbPane">
+        <property name="role" stdset="0">
+         <string>card</string>
         </property>
+        <layout class="QVBoxLayout" name="usbPaneLayout">
+         <property name="spacing">
+          <number>12</number>
+         </property>
+         <property name="leftMargin">
+          <number>18</number>
+         </property>
+         <property name="topMargin">
+          <number>16</number>
+         </property>
+         <property name="rightMargin">
+          <number>18</number>
+         </property>
+         <property name="bottomMargin">
+          <number>16</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="usbTitle">
+           <property name="text">
+            <string>From a USB drive</string>
+           </property>
+           <property name="role" stdset="0">
+            <string>name</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QListWidget" name="updateList"/>
+         </item>
+         <item>
+          <layout class="QHBoxLayout" name="usbButtons">
+           <property name="spacing">
+            <number>12</number>
+           </property>
+           <item>
+            <widget class="QPushButton" name="refresh">
+             <property name="text">
+              <string>Refresh</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="update">
+             <property name="text">
+              <string>Install</string>
+             </property>
+             <property name="variant" stdset="0">
+              <string>primary</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+        </layout>
        </widget>
       </item>
       <item>
-       <layout class="QVBoxLayout" name="verticalLayout_2">
-        <item>
-         <widget class="QPushButton" name="update">
-          <property name="minimumSize">
-           <size>
-            <width>280</width>
-            <height>0</height>
-           </size>
-          </property>
-          <property name="font">
-           <font>
-            <pointsize>33</pointsize>
-           </font>
-          </property>
-          <property name="text">
-           <string>USB Update</string>
-          </property>
-          <property name="icon">
-           <iconset>
-            <normaloff>:/icons/fontawesome/solid/icons/fontawesome/solid/cloud-download-alt.svg</normaloff>:/icons/fontawesome/solid/icons/fontawesome/solid/cloud-download-alt.svg</iconset>
-          </property>
-          <property name="iconSize">
-           <size>
-            <width>30</width>
-            <height>30</height>
-           </size>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QPushButton" name="refresh">
-          <property name="font">
-           <font>
-            <pointsize>33</pointsize>
-           </font>
-          </property>
-          <property name="text">
-           <string>Refresh</string>
-          </property>
-          <property name="icon">
-           <iconset>
-            <normaloff>:/icons/fontawesome/solid/icons/fontawesome/solid/sync-alt.svg</normaloff>:/icons/fontawesome/solid/icons/fontawesome/solid/sync-alt.svg</iconset>
-          </property>
-          <property name="iconSize">
-           <size>
-            <width>30</width>
-            <height>30</height>
-           </size>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <spacer name="verticalSpacer">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>20</width>
-            <height>40</height>
-           </size>
-          </property>
-         </spacer>
-        </item>
-        <item>
-         <widget class="QPushButton" name="ethernet">
-          <property name="font">
-           <font>
-            <pointsize>33</pointsize>
-           </font>
-          </property>
-          <property name="text">
-           <string>Online Update</string>
-          </property>
-         </widget>
-        </item>
-       </layout>
+       <widget class="QFrame" name="onlinePane">
+        <property name="role" stdset="0">
+         <string>card</string>
+        </property>
+        <layout class="QVBoxLayout" name="onlinePaneLayout">
+         <property name="spacing">
+          <number>12</number>
+         </property>
+         <property name="leftMargin">
+          <number>18</number>
+         </property>
+         <property name="topMargin">
+          <number>16</number>
+         </property>
+         <property name="rightMargin">
+          <number>18</number>
+         </property>
+         <property name="bottomMargin">
+          <number>16</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="onlineTitle">
+           <property name="text">
+            <string>Online</string>
+           </property>
+           <property name="role" stdset="0">
+            <string>name</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="onlineDescription">
+           <property name="text">
+            <string>Downloads and installs the latest wombat-os. The Wombat needs internet over Ethernet or Wi-Fi.</string>
+           </property>
+           <property name="wordWrap">
+            <bool>true</bool>
+           </property>
+           <property name="role" stdset="0">
+            <string>description</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="onlineSpacer">
+           <property name="orientation">
+            <enum>Qt::Vertical</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>0</width>
+             <height>0</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QPushButton" name="ethernet">
+           <property name="text">
+            <string>Update online</string>
+           </property>
+           <property name="variant" stdset="0">
+            <string>primary</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
       </item>
      </layout>
     </widget>
    </item>
    <item>
     <widget class="ConsoleWidget" name="updateConsole">
-     <property name="font">
-      <font>
-       <family>Courier New</family>
-       <pointsize>22</pointsize>
-       <italic>true</italic>
-      </font>
-     </property>
-     <property name="undoRedoEnabled">
-      <bool>false</bool>
-     </property>
      <property name="readOnly">
       <bool>true</bool>
-     </property>
-     <property name="acceptRichText">
-      <bool>false</bool>
      </property>
     </widget>
    </item>
@@ -161,8 +207,6 @@
    <header>ConsoleWidget.h</header>
   </customwidget>
  </customwidgets>
- <resources>
-  <include location="../rc/icons.qrc"/>
- </resources>
+ <resources/>
  <connections/>
 </ui>

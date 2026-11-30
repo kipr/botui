@@ -1,5 +1,6 @@
 
 #include "CameraConfigModel.h"
+#include "ListDelegate.h"
 
 #include <kipr/camera/camera.hpp>
 
@@ -16,7 +17,7 @@ public:
 		m_config(config)
 	{
 		setText(title());
-		setSizeHint(QSize(0, 22));
+		setDetail();
 		setEditable(false);
 	}
 	
@@ -51,6 +52,7 @@ public:
 	{
 		m_type = type;
 		setText(m_type);
+		setDetail();
 	}
 	
 	const QString &channelType() const
@@ -62,6 +64,13 @@ private:
 	QString title() const
 	{
 		return QObject::tr("Channel %1").arg(m_i);
+	}
+	
+	void setDetail()
+	{
+		const QString detail = m_type == CAMERA_CHANNEL_TYPE_HSV_KEY ? QObject::tr("Color (HSV)")
+			: m_type == CAMERA_CHANNEL_TYPE_QR_KEY ? QObject::tr("QR code") : m_type;
+		setData(detail, ListDelegate::DetailRole);
 	}
 	
 	unsigned m_i;

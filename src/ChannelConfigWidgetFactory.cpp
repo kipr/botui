@@ -15,9 +15,9 @@ bool ChannelConfigWidgetFactory::hasConfig(const QString &type)
 	return false;
 }
 
-ChannelConfigWidget *ChannelConfigWidgetFactory::create(const QModelIndex &index, const QString &type)
+ChannelConfigWidget *ChannelConfigWidgetFactory::create(Device *device, const QModelIndex &index, const QString &type)
 {
-	if(type == CAMERA_CHANNEL_TYPE_HSV_KEY) return new HsvChannelConfigWidget(index);
+	if(type == CAMERA_CHANNEL_TYPE_HSV_KEY) return new HsvChannelConfigWidget(device, index);
 	return 0;
 }
 

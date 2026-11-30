@@ -9,6 +9,7 @@ namespace Ui
 }
 
 class InputProviderWidget;
+class QButtonGroup;
 
 class ServosWidget : public StandardWidget
 {
@@ -18,16 +19,19 @@ public:
 	~ServosWidget();
 	
 private slots:
-	void positionChanged(const double &value);
-	void activeChanged();
+	void positionChanged(int value);
+	void activeChanged(int port, bool checked);
 	
-	void enable();
-	void disable();
+	void enabledToggled(bool enabled);
+	void step(int delta);
 	
 	void manualEntry(const QString &text);
 private:
+	void showEnabled();
+
 	Ui::ServosWidget *ui;
 	InputProviderWidget *m_provider;
+	QButtonGroup *m_ports;
 };
 
 

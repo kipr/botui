@@ -3,6 +3,7 @@
 
 #include "Device.h"
 #include "SettingsProvider.h"
+#include "UiStandards.h"
 
 #define BOUNDING_BOX_KEY "bounding_box"
 #define NUM_BLOB_LABELS_KEY "num_blob_labels"
@@ -14,7 +15,9 @@ CameraSettingsWidget::CameraSettingsWidget(Device *device, QWidget *const parent
   , ui(new Ui::CameraSettingsWidget)
 {
   ui->setupUi(this);
-  performStandardSetup(tr("Camera Settings Widget"));
+  performStandardSetup(tr("Camera view"));
+  UiStandards::setButtonIcon(ui->minus, "minus", 22);
+  UiStandards::setButtonIcon(ui->plus, "plus", 22);
     
   connect(ui->plus, SIGNAL(clicked()), SLOT(plus()));
   connect(ui->minus, SIGNAL(clicked()), SLOT(minus()));
@@ -28,7 +31,7 @@ CameraSettingsWidget::CameraSettingsWidget(Device *device, QWidget *const parent
     
     ui->boundingBox->setChecked(bbox);
     ui->blobLabels->setChecked(blobLabels);
-    ui->numLabels->display(numLabels);
+    ui->numLabels->setNum(numLabels);
   }
   
 }
@@ -39,7 +42,7 @@ CameraSettingsWidget::~CameraSettingsWidget()
   if(settingsProvider) {
     settingsProvider->setValue(BOUNDING_BOX_KEY, ui->boundingBox->isChecked());
     settingsProvider->setValue(BLOB_LABELS_KEY, ui->blobLabels->isChecked());
-    settingsProvider->setValue(NUM_BLOB_LABELS_KEY, ui->numLabels->intValue());
+    settingsProvider->setValue(NUM_BLOB_LABELS_KEY, ui->numLabels->text().toInt());
     settingsProvider->sync();
   }
   
@@ -49,10 +52,10 @@ CameraSettingsWidget::~CameraSettingsWidget()
 
 void CameraSettingsWidget::plus()
 {
-        ui->numLabels->display(ui->numLabels->intValue()+1);
+        ui->numLabels->setNum(ui->numLabels->text().toInt()+1);
 }
 
 void CameraSettingsWidget::minus()
 {
-        ui->numLabels->display(ui->numLabels->intValue()-1);
+        ui->numLabels->setNum(qMax(ui->numLabels->text().toInt()-1, 0));
 }

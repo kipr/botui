@@ -11,461 +11,400 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Network Settings</string>
+   <string>Network</string>
   </property>
-  <layout class="QVBoxLayout" name="verticalLayout">
+  <layout class="QHBoxLayout" name="panes" stretch="7,5">
+   <property name="spacing">
+    <number>12</number>
+   </property>
+   <property name="leftMargin">
+    <number>14</number>
+   </property>
+   <property name="topMargin">
+    <number>14</number>
+   </property>
+   <property name="rightMargin">
+    <number>14</number>
+   </property>
+   <property name="bottomMargin">
+    <number>14</number>
+   </property>
    <item>
-    <layout class="QHBoxLayout" name="horizontalLayout_3">
-     <property name="sizeConstraint">
-      <enum>QLayout::SetFixedSize</enum>
+    <widget class="QFrame" name="modePane">
+     <property name="role" stdset="0">
+      <string>card</string>
      </property>
-     <item>
-      <widget class="QGroupBox" name="ConnectionInfo">
-       <property name="font">
-        <font>
-         <pointsize>22</pointsize>
-        </font>
-       </property>
-       <property name="title">
-        <string/>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-       </property>
-       <layout class="QVBoxLayout" name="verticalLayout_3">
-        <item>
-         <layout class="QHBoxLayout" name="horizontalLayout_6" stretch="2,0,0">
-          <property name="leftMargin">
-           <number>10</number>
-          </property>
-          <item>
-           <widget class="QLabel" name="TwoFourGHZLabel">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="minimumSize">
-             <size>
-              <width>35</width>
-              <height>0</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>108</width>
-              <height>16777215</height>
-             </size>
-            </property>
-            <property name="font">
-             <font>
-              <pointsize>22</pointsize>
-             </font>
-            </property>
-            <property name="text">
-             <string>2.4GHz</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="toggleSwitch">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>100</width>
-              <height>16777215</height>
-             </size>
-            </property>
-            <property name="styleSheet">
-             <string notr="true">QCheckBox::indicator{
-	margin-left:13%;
-	margin-right:7%
-}
-
-QCheckBox::indicator:checked{
-	image:url(&quot;://qml/right.png&quot;);
-}
-
-QCheckBox::indicator:unchecked{
-	image:url(&quot;://qml/left.png&quot;);
-}
-
-QCheckBox::indicator:disabled:checked {
-    image: url(&quot;://qml/disabled.png&quot;);
-}
-
-QCheckBox::indicator:disabled:unchecked {
-    image: url(&quot;://qml/disabled.png&quot;);
-}
-</string>
-            </property>
-            <property name="text">
-             <string/>
-            </property>
-            <property name="checked">
-             <bool>false</bool>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="FiveGHZLabel">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="minimumSize">
-             <size>
-              <width>35</width>
-              <height>0</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>80</width>
-              <height>16777215</height>
-             </size>
-            </property>
-            <property name="font">
-             <font>
-              <pointsize>22</pointsize>
-             </font>
-            </property>
-            <property name="text">
-             <string>5GHz</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </item>
+     <layout class="QVBoxLayout" name="modePaneLayout">
+      <property name="spacing">
+       <number>12</number>
+      </property>
+      <property name="leftMargin">
+       <number>18</number>
+      </property>
+      <property name="topMargin">
+       <number>16</number>
+      </property>
+      <property name="rightMargin">
+       <number>18</number>
+      </property>
+      <property name="bottomMargin">
+       <number>16</number>
+      </property>
+      <item>
+       <widget class="QLabel" name="modeTitle">
+        <property name="text">
+         <string>Wi-Fi mode</string>
+        </property>
+        <property name="role" stdset="0">
+         <string>name</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QFrame" name="mode"/>
+      </item>
+      <item>
+       <widget class="QLabel" name="eventModeNotice">
+        <property name="text">
+         <string>Event Mode is on. Wi-Fi stays off until you turn Event Mode off in About.</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+        <property name="role" stdset="0">
+         <string>description</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="bandTitle">
+        <property name="text">
+         <string>Band</string>
+        </property>
+        <property name="role" stdset="0">
+         <string>name</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QFrame" name="band"/>
+      </item>
+      <item>
+       <spacer name="modeSpacer">
+        <property name="orientation">
+         <enum>Qt::Vertical</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>0</width>
+          <height>0</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item>
+       <layout class="QHBoxLayout" name="networkButtons">
+        <property name="spacing">
+         <number>12</number>
+        </property>
         <item>
          <widget class="QPushButton" name="ConnectButton">
-          <property name="enabled">
-           <bool>true</bool>
-          </property>
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>80</height>
-           </size>
-          </property>
-          <property name="font">
-           <font>
-            <pointsize>33</pointsize>
-           </font>
-          </property>
           <property name="text">
-           <string>Connect to...</string>
-          </property>
-          <property name="icon">
-           <iconset resource="../rc/icons.qrc">
-            <normaloff>:/icons/wifi.png</normaloff>:/icons/wifi.png</iconset>
-          </property>
-          <property name="iconSize">
-           <size>
-            <width>30</width>
-            <height>30</height>
-           </size>
-          </property>
-          <property name="checkable">
-           <bool>false</bool>
+           <string>Join a network</string>
           </property>
          </widget>
         </item>
         <item>
          <widget class="QPushButton" name="ManageButton">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>80</height>
-           </size>
-          </property>
-          <property name="font">
-           <font>
-            <pointsize>33</pointsize>
-           </font>
-          </property>
           <property name="text">
-           <string>Manage...</string>
-          </property>
-          <property name="icon">
-           <iconset resource="../rc/icons.qrc">
-            <normaloff>:/icons/wrench1.png</normaloff>:/icons/wrench1.png</iconset>
-          </property>
-          <property name="iconSize">
-           <size>
-            <width>30</width>
-            <height>30</height>
-           </size>
+           <string>Saved networks</string>
           </property>
          </widget>
-        </item>
-        <item>
-         <widget class="QComboBox" name="connectionModeSelect">
-          <property name="currentText">
-           <string extracomment="Connection Mode">AP Mode</string>
-          </property>
-          <property name="currentIndex">
-           <number>0</number>
-          </property>
-          <property name="maxVisibleItems">
-           <number>2</number>
-          </property>
-          <item>
-           <property name="text">
-            <string>AP Mode</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Client Mode</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Wifi Off</string>
-           </property>
-          </item>
-         </widget>
-        </item>
-        <item>
-         <spacer name="verticalSpacer_3">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
-          </property>
-          <property name="sizeType">
-           <enum>QSizePolicy::Preferred</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>20</width>
-            <height>125</height>
-           </size>
-          </property>
-         </spacer>
         </item>
        </layout>
-      </widget>
-     </item>
-     <item>
-      <widget class="QGroupBox" name="NetworkInfo">
-       <property name="font">
-        <font>
-         <pointsize>22</pointsize>
-        </font>
-       </property>
-       <property name="title">
-        <string>Network Information</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-       </property>
-       <layout class="QVBoxLayout" name="verticalLayout_2" stretch="0,0,0,0,0,0">
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QFrame" name="statusPane">
+     <property name="role" stdset="0">
+      <string>card</string>
+     </property>
+     <layout class="QVBoxLayout" name="statusPaneLayout">
+      <property name="spacing">
+       <number>12</number>
+      </property>
+      <property name="leftMargin">
+       <number>18</number>
+      </property>
+      <property name="topMargin">
+       <number>16</number>
+      </property>
+      <property name="rightMargin">
+       <number>18</number>
+      </property>
+      <property name="bottomMargin">
+       <number>16</number>
+      </property>
+      <item>
+       <widget class="QLabel" name="statusTitle">
+        <property name="text">
+         <string>Status</string>
+        </property>
+        <property name="role" stdset="0">
+         <string>name</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <layout class="QVBoxLayout" name="statusRows">
         <property name="spacing">
-         <number>6</number>
-        </property>
-        <property name="leftMargin">
-         <number>6</number>
-        </property>
-        <property name="topMargin">
-         <number>30</number>
-        </property>
-        <property name="rightMargin">
-         <number>6</number>
-        </property>
-        <property name="bottomMargin">
-         <number>6</number>
+         <number>0</number>
         </property>
         <item>
-         <layout class="QHBoxLayout" name="WifiHorizontal">
-          <item>
-           <widget class="QLabel" name="stateLabel">
-            <property name="font">
-             <font>
-              <pointsize>22</pointsize>
-             </font>
-            </property>
-            <property name="text">
-             <string>Wifi is currently:</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="state">
-            <property name="minimumSize">
-             <size>
-              <width>25</width>
-              <height>0</height>
-             </size>
-            </property>
-            <property name="font">
-             <font>
-              <pointsize>22</pointsize>
-             </font>
-            </property>
-            <property name="text">
-             <string>ON</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </item>
-        <item>
-         <layout class="QHBoxLayout" name="SSIDHorizontal">
-          <item>
-           <widget class="QLabel" name="ssidLabel">
-            <property name="font">
-             <font>
-              <pointsize>22</pointsize>
-             </font>
-            </property>
-            <property name="text">
-             <string>SSID:</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="ssid">
-            <property name="font">
-             <font>
-              <pointsize>22</pointsize>
-             </font>
-            </property>
-            <property name="text">
-             <string/>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </item>
-        <item>
-         <layout class="QHBoxLayout" name="PasswordHorizontal" stretch="0,0">
-          <item>
-           <widget class="QLabel" name="passwordLabel">
-            <property name="font">
-             <font>
-              <pointsize>22</pointsize>
-             </font>
-            </property>
-            <property name="text">
-             <string>Password:</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="password">
-            <property name="font">
-             <font>
-              <pointsize>22</pointsize>
-             </font>
-            </property>
-            <property name="text">
-             <string/>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </item>
-        <item>
-         <layout class="QHBoxLayout" name="SecurityHorizontal">
-          <item>
-           <widget class="QLabel" name="securityLabel">
-            <property name="enabled">
-             <bool>true</bool>
-            </property>
-            <property name="font">
-             <font>
-              <pointsize>22</pointsize>
-             </font>
-            </property>
-            <property name="text">
-             <string>Security:</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="security">
-            <property name="font">
-             <font>
-              <pointsize>22</pointsize>
-             </font>
-            </property>
-            <property name="text">
-             <string>WPA2</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </item>
-        <item>
-         <spacer name="verticalSpacer_2">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
+         <widget class="QFrame" name="stateRow">
+          <property name="first" stdset="0">
+           <bool>true</bool>
           </property>
-          <property name="sizeType">
-           <enum>QSizePolicy::Preferred</enum>
+          <property name="role" stdset="0">
+           <string>info</string>
           </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>20</width>
-            <height>20</height>
-           </size>
-          </property>
-         </spacer>
+          <layout class="QHBoxLayout" name="stateRowLayout" stretch="0,1">
+           <property name="spacing">
+            <number>12</number>
+           </property>
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>9</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>9</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="stateRowKey">
+             <property name="text">
+              <string>Wi-Fi</string>
+             </property>
+             <property name="role" stdset="0">
+              <string>key</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="state">
+             <property name="alignment">
+              <set>Qt::AlignRight|Qt::AlignVCenter</set>
+             </property>
+             <property name="role" stdset="0">
+              <string>value</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
         </item>
         <item>
-         <layout class="QHBoxLayout" name="IPHorizontal">
-          <item>
-           <widget class="QLabel" name="ip">
-            <property name="font">
-             <font>
-              <pointsize>33</pointsize>
-             </font>
-            </property>
-            <property name="text">
-             <string>0.0.0.0</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
-           </widget>
-          </item>
-         </layout>
+         <widget class="QFrame" name="ssidRow">
+          <property name="role" stdset="0">
+           <string>info</string>
+          </property>
+          <layout class="QHBoxLayout" name="ssidRowLayout" stretch="0,1">
+           <property name="spacing">
+            <number>12</number>
+           </property>
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>9</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>9</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="ssidRowKey">
+             <property name="text">
+              <string>Network name</string>
+             </property>
+             <property name="role" stdset="0">
+              <string>key</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="ssid">
+             <property name="alignment">
+              <set>Qt::AlignRight|Qt::AlignVCenter</set>
+             </property>
+             <property name="role" stdset="0">
+              <string>value</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QFrame" name="passwordRow">
+          <property name="role" stdset="0">
+           <string>info</string>
+          </property>
+          <layout class="QHBoxLayout" name="passwordRowLayout" stretch="0,1">
+           <property name="spacing">
+            <number>12</number>
+           </property>
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>9</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>9</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="passwordRowKey">
+             <property name="text">
+              <string>Password</string>
+             </property>
+             <property name="role" stdset="0">
+              <string>key</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="password">
+             <property name="alignment">
+              <set>Qt::AlignRight|Qt::AlignVCenter</set>
+             </property>
+             <property name="role" stdset="0">
+              <string>value</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QFrame" name="securityRow">
+          <property name="role" stdset="0">
+           <string>info</string>
+          </property>
+          <layout class="QHBoxLayout" name="securityRowLayout" stretch="0,1">
+           <property name="spacing">
+            <number>12</number>
+           </property>
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>9</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>9</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="securityRowKey">
+             <property name="text">
+              <string>Security</string>
+             </property>
+             <property name="role" stdset="0">
+              <string>key</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="security">
+             <property name="alignment">
+              <set>Qt::AlignRight|Qt::AlignVCenter</set>
+             </property>
+             <property name="role" stdset="0">
+              <string>value</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QFrame" name="ipRow">
+          <property name="role" stdset="0">
+           <string>info</string>
+          </property>
+          <layout class="QHBoxLayout" name="ipRowLayout" stretch="0,1">
+           <property name="spacing">
+            <number>12</number>
+           </property>
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>9</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>9</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="ipRowKey">
+             <property name="text">
+              <string>IP address</string>
+             </property>
+             <property name="role" stdset="0">
+              <string>key</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="ip">
+             <property name="alignment">
+              <set>Qt::AlignRight|Qt::AlignVCenter</set>
+             </property>
+             <property name="role" stdset="0">
+              <string>value</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
         </item>
        </layout>
-      </widget>
-     </item>
-    </layout>
+      </item>
+      <item>
+       <spacer name="statusSpacer">
+        <property name="orientation">
+         <enum>Qt::Vertical</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>0</width>
+          <height>0</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+     </layout>
+    </widget>
    </item>
   </layout>
  </widget>
- <resources>
-  <include location="../rc/icons.qrc"/>
- </resources>
+ <resources/>
  <connections/>
 </ui>

@@ -5,7 +5,6 @@
 
 class Device;
 class MenuBar;
-class StatusBar;
 class AboutWidget;
 
 class StandardWidget : public QWidget
@@ -15,24 +14,17 @@ public:
 	StandardWidget(Device *device, QWidget *parent = 0);
 	~StandardWidget();
 	void setupConnections(AboutWidget *aboutWidget);
-	void reloadStatusBar();
-	void deleteStatusBar();
 	Device *device() const;
 
 protected:
-	void performStandardSetup(const QString &title, const bool &statusBar = true);
+	void performStandardSetup(const QString &title);
 	void disableMenuBar();
 	void enableMenuBar();
-	void addEventModeLabel();
-	void removeEventModeLabel();
-	bool isEventModeEnabled();
 	MenuBar *menuBar() const;
-	StatusBar *statusBar() const;
 
 private:
 	Device *m_device;
 	MenuBar *m_menuBar;
-	StatusBar *m_statusBar;
 };
 
 #endif

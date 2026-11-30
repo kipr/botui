@@ -6,8 +6,9 @@
 #include "RootController.h"
 #include "Device.h"
 #include "KeyboardDialog.h"
-#include "AreYouSureDialog.h"
+#include "MessageDialog.h"
 #include "SystemPrefix.h"
+#include "UiStandards.h"
 
 #include <QApplication>
 #include <QDebug>
@@ -17,22 +18,19 @@ EditorWidget::EditorWidget(Device *device, QWidget *parent)
 	: QWidget(parent),
 	m_device(device),
 	ui(new Ui::EditorWidget),
-	m_menuBar(new MenuBar(this)),
+	m_menuBar(new MenuBar(device, this)),
 	m_currentIndex(0)
 {
 	ui->setupUi(this);
+	m_menuBar->addHomeAndBackButtons();
 	layout()->setMenuBar(m_menuBar);
-	QAction *saveAndExit = m_menuBar->addAction(tr("Save"));
-	connect(saveAndExit, SIGNAL(triggered()), SLOT(saveAndExit()));
-	
-	QAction *addFile = m_menuBar->addAction(tr("Add File"));
-	connect(addFile, SIGNAL(triggered()), SLOT(addFile()));
-	
-	QAction *m_button = m_menuBar->addAction("Cancel");
-  	connect(m_button, SIGNAL(triggered()), RootController::ptr(), SLOT(dismissWidget()));	
-	
-	QAction *removeFile = m_menuBar->addAction(tr("Delete File"));
-	connect(removeFile, SIGNAL(triggered()), SLOT(removeFile()));
+	UiStandards::setButtonIcon(ui->addFile, "plus", 22);
+	UiStandards::setButtonIcon(ui->removeFile, "trash-alt", 22);
+	UiStandards::setButtonIcon(ui->save, "save");
+	connect(ui->addFile, SIGNAL(clicked()), SLOT(addFile()));
+	connect(ui->removeFile, SIGNAL(clicked()), SLOT(removeFile()));
+	connect(ui->save, SIGNAL(clicked()), SLOT(saveAndExit()));
+	connect(ui->cancel, SIGNAL(clicked()), RootController::ptr(), SLOT(dismissWidget()));
 	
 	connect(ui->files, SIGNAL(currentIndexChanged(int)), SLOT(fileChanged(int)));
 }
@@ -87,6 +85,7 @@ bool EditorWidget::saveFileContents(const QString &filepath, const QString & con
 void EditorWidget::setProjectPath(const QString &projectPath)
 {
 	m_projectPath = projectPath;
+	m_menuBar->setTitle(QDir(projectPath).dirName());
 
 	m_lookup.clear();
 	ui->files->clear();
@@ -199,10 +198,9 @@ void EditorWidget::removeFile()
 {
 	if(m_currentIndex < 0) return;
 	
-	AreYouSureDialog dialog;
 	int index = ui->files->currentIndex();
-	dialog.setDescription(tr("You're about to permanently delete \"%1\". Continue?").arg(m_lookup[index]));
-	if(RootController::ref().presentDialog(&dialog) != QDialog::Accepted) return;
+	if(!MessageDialog::confirm(tr("Delete %1?").arg(m_lookup[index]), tr("This can't be undone."),
+		tr("Delete"), QStringLiteral("danger"))) return;
 	//FIXME: m_archive->removeFile(m_lookup[index]);
 
 	QString filepath = m_projectPath + m_lookup[m_currentIndex];

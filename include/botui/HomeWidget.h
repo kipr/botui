@@ -21,11 +21,14 @@ public slots:
 	void motorsSensors();
 	void settings();
 	void about();
+	void power();
   void shutDown();
 	void reboot();
-	void lock();
-	void handleEventMode();
-	void updateEventModeLabel();
+	void refreshWifiCard();
+
+protected:
+	void showEvent(QShowEvent *event);
+
 private:
 	Ui::HomeWidget *ui;
 };
