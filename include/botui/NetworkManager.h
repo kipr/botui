@@ -47,7 +47,7 @@ public:
   void addNetwork(const Network &network);
   void forgetNetwork(const Network &network);
   void getAPConnection(QString ssid) const;
-  void changeWifiBands(QString band, int channel);
+  bool changeWifiBands(QString band, int channel);
   void requestScan();
   void deactivateAP();
   void getRaspberryPiType();

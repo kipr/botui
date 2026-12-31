@@ -250,8 +250,9 @@ QString NetworkManager::getAPConnectionConfig()
   return QString(output).trimmed();
 }
 
-// Changes the WiFi band and channel
-void NetworkManager::changeWifiBands(QString band, int channel)
+// Changes the WiFi band and channel. If it returns true, stateChangedBandBouncer()
+// follows, whether or not the band changed.
+bool NetworkManager::changeWifiBands(QString band, int channel)
 {
 
   QDBusObjectPath apPath = getAPSettingsObjectPath();
@@ -300,7 +301,7 @@ void NetworkManager::changeWifiBands(QString band, int channel)
   if (reply.isError())
   {
     qWarning() << "Error in ActivateConnection:" << reply.error().message();
-    return;
+    return false;
   }
 
   QDBusObjectPath result = reply.value();
@@ -314,6 +315,7 @@ void NetworkManager::changeWifiBands(QString band, int channel)
     auto connectionSettings = connection.GetSettings().value();
     if (connectionSettings.isEmpty()) { // Check if the QMap is empty
         qDebug() << "Failed to get settings or settings are empty.";
+        emit stateChangedBandBouncer(oldBand, oldBand, oldChannel, oldChannel);
         return;
     }
 
@@ -321,6 +323,7 @@ void NetworkManager::changeWifiBands(QString band, int channel)
     int newChannel = connectionSettings[NM_802_11_WIRELESS_KEY]["channel"].toInt();
 
       emit stateChangedBandBouncer(oldBand, newBand, oldChannel, newChannel); });
+  return true;
 }
 
 // Enables AP connection

@@ -23,6 +23,14 @@
 
 QStringList errorFiles;
 
+// backup.sh and restore.sh exit with 0 even when files fail to copy, so a
+// finished script doesn't mean every file was copied; only the log says.
+static void informFinished(const QProcess *process, const QString &finished, const QString &failed)
+{
+    const bool ok = process->exitStatus() == QProcess::NormalExit && process->exitCode() == 0;
+    MessageDialog::inform(ok ? finished : failed, BackupWidget::tr("The log lists any files that weren't copied."));
+}
+
 BackupWidget::BackupWidget(Device *device, QWidget *widget)
     : StandardWidget(device, widget),
       ui(new Ui::BackupWidget)
@@ -170,7 +178,7 @@ bool BackupWidget::unmountUsb(const QString device)
 
 void BackupWidget::updateFinished(int, QProcess::ExitStatus exitStatus)
 {
-    MessageDialog::inform(tr("Backup complete"), tr("Your programs are on the USB drive."));
+    informFinished(backup_process, tr("Backup finished"), tr("Backup failed"));
     StandardWidget::enableMenuBar();
 
     // Check to see if the update failed
@@ -208,8 +216,7 @@ void BackupWidget::updateFinished(int, QProcess::ExitStatus exitStatus)
 void BackupWidget::restoreFinished(int, QProcess::ExitStatus exitStatus)
 {
     qDebug() << "Beginning restoreFinished with exitstatus:" << exitStatus;
-    ui->backupConsole->insertPlainText("Restore Complete");
-    MessageDialog::inform(tr("Restore complete"), tr("Your programs were restored from the USB drive."));
+    informFinished(restore_process, tr("Restore finished"), tr("Restore failed"));
     StandardWidget::enableMenuBar();
 
     // Check to see if the update failed
@@ -251,6 +258,8 @@ void BackupWidget::restore()
         ui->BackupRestoreLabel->setText("Restore in progress...");
         ui->BackupRestoreLabel->setVisible(true);
         restore_process = new QProcess();
+        // The console shows only standard output, and cp reports errors on standard error.
+        restore_process->setProcessChannelMode(QProcess::MergedChannels);
 
         QString command = QString("/home/kipr/wombat-os/Backup/restore.sh");
         restore_process->start("sudo", QStringList() << "sh" << "-c" << command);

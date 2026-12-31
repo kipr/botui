@@ -244,10 +244,19 @@ void NetworkSettingsWidget::toggleChanged()
 		return;
 	}
 
-	NetworkManager::ref().changeWifiBands(newBand, newChannel);
-	rebootBox();
+	const bool started = NetworkManager::ref().changeWifiBands(newBand, newChannel);
+	if (started)
+		rebootBox();
 	currentConfig = NetworkManager::ref().getAPConnectionConfig();
 	qDebug() << "Updated Config after toggling change: " << currentConfig;
+
+	ui->band->setEnabled(true);
+	if (!started || !currentConfig.contains("band=" + newBand))
+	{
+		setBand(currentConfig.contains("band=a") ? 1 : 0);
+		StandardWidget::enableMenuBar();
+		MessageDialog::inform(tr("Couldn't switch Wi-Fi bands"), tr("Restart the Wombat and try again."));
+	}
 }
 void NetworkSettingsWidget::onStateChanged(const QString &oldBand, const QString &newBand, int oldChannel, int newChannel)
 {
