@@ -250,8 +250,9 @@ QString NetworkManager::getAPConnectionConfig()
   return QString(output).trimmed();
 }
 
-// Changes the WiFi band and channel
-void NetworkManager::changeWifiBands(QString band, int channel)
+// Changes the WiFi band and channel. If it returns true, stateChangedBandBouncer()
+// follows, whether or not the band changed.
+bool NetworkManager::changeWifiBands(QString band, int channel)
 {
 
   QDBusObjectPath apPath = getAPSettingsObjectPath();
@@ -300,7 +301,7 @@ void NetworkManager::changeWifiBands(QString band, int channel)
   if (reply.isError())
   {
     qWarning() << "Error in ActivateConnection:" << reply.error().message();
-    return;
+    return false;
   }
 
   QDBusObjectPath result = reply.value();
@@ -314,6 +315,7 @@ void NetworkManager::changeWifiBands(QString band, int channel)
     auto connectionSettings = connection.GetSettings().value();
     if (connectionSettings.isEmpty()) { // Check if the QMap is empty
         qDebug() << "Failed to get settings or settings are empty.";
+        emit stateChangedBandBouncer(oldBand, oldBand, oldChannel, oldChannel);
         return;
     }
 
@@ -321,6 +323,7 @@ void NetworkManager::changeWifiBands(QString band, int channel)
     int newChannel = connectionSettings[NM_802_11_WIRELESS_KEY]["channel"].toInt();
 
       emit stateChangedBandBouncer(oldBand, newBand, oldChannel, newChannel); });
+  return true;
 }
 
 // Enables AP connection
@@ -609,7 +612,9 @@ QString NetworkManager::activeConnectionPassword() const
 // Returns if the active connection is on
 bool NetworkManager::isActiveConnectionOn() const
 {
-  bool activeConnOn;
+  bool activeConnOn = false;
+  if (!m_device)
+    return false;
   if (m_device->activeConnection().path() != "/") // if there is an Active Connection path (i.e. not "/")
   {
     activeConnOn = true;
@@ -624,6 +629,8 @@ bool NetworkManager::isActiveConnectionOn() const
 // Returns the current active connection name
 QString NetworkManager::currentActiveConnectionName() const
 {
+  if (!m_device)
+    return QString();
   QDBusObjectPath activePath = m_device->activeConnection(); // Device's current active connection
 
   OrgFreedesktopNetworkManagerConnectionActiveInterface activeConnObj(
@@ -709,6 +716,8 @@ bool NetworkManager::eventModeState()
 // Returns the network's IPv4 address
 QString NetworkManager::ip4Address() const
 {
+  if (!m_device)
+    return QString();
   QString ipAddr;
   QDBusObjectPath ip4Con = m_device->ip4Config(); // ip4Address path
   OrgFreedesktopNetworkManagerIP4ConfigInterface ip4Object(

@@ -3,7 +3,6 @@
 #include <pcompiler/pcompiler.hpp>
 
 #include "RootController.h"
-#include "CompilingWidget.h"
 #include "Device.h"
 #include "SystemPrefix.h"
 

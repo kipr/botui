@@ -55,9 +55,10 @@ so a failed build looks like success. The executable lands in `deploy/botui`
 the same commands on every pull request.
 
 The image is Debian 13 with its Qt 6.8 packages. It builds botui's three
-KIPR dependencies from source at the versions wombat-os ships, set by the
-`ARG`s in the `Dockerfile`: [libkar](https://github.com/kipr/libkar) (`.kar`
-archives), [pcompiler](https://github.com/kipr/pcompiler), and libwallaby.
+KIPR dependencies from source at the refs set by the `ARG`s in the
+`Dockerfile`: [libkar](https://github.com/kipr/libkar) (`.kar` archives) and
+[pcompiler](https://github.com/kipr/pcompiler) at the versions wombat-os
+ships, and libwallaby at a master commit with its Debian 13 port.
 libwallaby downloads and builds OpenCV and libav, so the first
 `docker compose build` takes several minutes; later builds reuse the cached
 layers.
@@ -115,7 +116,7 @@ change done:
    display inside the image and look at the screenshots:
 
    ```bash
-   docker compose run --rm build-botui scripts/screenshot.sh 400,383 200,30
+   docker compose run --rm build-botui scripts/screenshot.sh 595,299 53,30
    ```
 
    Each `X,Y` argument taps the 800×480 screen, and a screenshot is saved
@@ -123,9 +124,11 @@ change done:
    `1.png`, and so on, with botui's output in `botui.log`. The script fails if
    botui exits early, never shows a window, or a screenshot capture fails.
    Screenshot paths are printed only after a successful capture. On the home
-   screen, Programs is at `400,126`, File Manager `400,211`, Motors and Sensors
-   `400,297`, Settings `400,383`, and About `137,30`. Screens below it have
-   Home at `200,30` and Back at `600,30`.
+   screen, Programs is at `200,145`, Motors & Sensors `595,145`, Files
+   `200,299`, Settings `595,299`, About `712,30`, and Power `770,30`. A
+   screen one level below it has Back, labeled Home, at `53,30`; deeper
+   screens have Home at `28,30` and Back right of it, as wide as its label.
+   While a program runs, Stop is at `742,30`.
 
    Programs lists executables at
    `/home/kipr/Documents/KISS/<user>/<project>/bin/botball_user_program`
@@ -136,9 +139,9 @@ change done:
    logs `SPI_IOC_MESSAGE` errors continuously, the battery reads empty, and
    About shows `??` for the version. Network actions do nothing, except that
    botui segfaults where `NetworkManager` uses the Wi-Fi device it never found:
-   on the Network settings screen, on About with Event Mode on, and at startup
-   with `MODE 1`. A screen that depends on those may misbehave before your
-   change too; compare with `master` before blaming it.
+   on About with Event Mode on, and at startup with `MODE 1`. A screen that
+   depends on those may misbehave before your change too; compare with
+   `master` before blaming it.
 3. Changes to behavior on the Wombat need testing on a Wombat: hardware,
    networking, updates, backups, and anything that runs a system command.
    Agents don't deploy to hardware. Tell the person you're working with what
@@ -153,18 +156,24 @@ On a Wombat, botui runs as the system service `botui.service` from
 
 ### Startup and navigation
 
-`main.cpp` installs the custom `MechanicalStyle`, loads a translation if one
-is set, creates the `Wombat::Device`, starts `NetworkManager` and
-`KovanSerialBridge`, and presents `HomeWidget`.
+`main.cpp` loads a translation if one is set, applies the theme (Qt's Fusion
+style, an app palette, the bundled fonts, and `rc/style/botui.qss`), creates
+the `Wombat::Device`, starts `NetworkManager` and `KovanSerialBridge`, and
+presents `HomeWidget`.
 
 Every screen is a separate top-level widget. `RootController` (a singleton)
 keeps them on a stack: `presentWidget()` pushes a screen, fixes it at 800×480,
 shows it full screen, and hides the one below; `dismissWidget()` pops it and
-deletes it if it's owned. `presentDialog()` runs a modal dialog. Most screens
-derive from `StandardWidget` and call `performStandardSetup(title)`, which adds
-the `MenuBar` (Home and Back on every screen below the home screen, and
-per-screen actions) and the `StatusBar` (battery, network, Event Mode
-label).
+deletes it if it's owned. `presentDialog()` shows a dialog inside botui's
+window, centered over the dimmed screen and under the keyboard, and waits for
+it to close; a tap outside the dialog cancels it. Use `MessageDialog` for
+every dialog: a title and text with buttons, tiles to choose from
+(`addOption()`), or a spinner while something finishes (`setBusy()`). Most
+screens derive from `StandardWidget` and call `performStandardSetup(title)`, which adds
+the `MenuBar`: Home and Back (labeled with the title of the screen below),
+the title, the running program, Wi-Fi and battery status, per-screen
+actions, and Stop while a program runs. It finds the screens below it on
+`RootController`'s stack each time it's shown.
 
 Each screen is a class in `src/<Name>.cpp` and `include/botui/<Name>.h` with a
 Qt Designer form in `ui/<Name>.ui`, compiled by `uic` into `ui_<Name>.h`. Text
@@ -191,9 +200,10 @@ in `Config.cpp`) that have a `bin/botball_user_program`. `ProgramsWidget::run()`
 starts it through `/usr/bin/script` so the program gets a pseudo-terminal and
 its output isn't held in a buffer; `-e` passes the program's exit code
 through, which is 128 plus the signal number for a crash. `Program` (a
-singleton) owns the `QProcess`; `ProgramWidget` shows its output in a
-`ConsoleWidget`, which treats `\f` as clear and `\a` as a flash, and shows the
-program's A/B/C/X/Y/Z buttons.
+singleton) owns the `QProcess` and remembers the last program's name, run
+time, and how it ended, for the header and Run again. `ProgramWidget` shows
+its output in a `ConsoleWidget`, which treats `\f` as clear and `\a` as a
+flash, and shows the program's A/B/C/X/Y/Z buttons.
 `KovanSerialBridge` also listens on the local socket `org.kipr.botui.Run` and
 runs any executable path a client writes to it.
 
@@ -221,9 +231,8 @@ stored in `/home/kipr/wombat-os/configFiles/wifiConnectionMode.txt`.
 `NetworkManager` reads it, defaulting to access point mode with Event Mode
 off if the file is missing or damaged, and botui writes it with `sed`. Event
 Mode, toggled on the About screen, turns the access point off for
-competitions; its UI state lives in globals (`eventModeEnabled` in
-`StandardWidget.cpp`, `eventModeLabel` in `StatusBar.cpp`,
-`backgroundImageLabel` in `HomeWidget.cpp`).
+competitions. The header and the home screen's Wi-Fi card read it from the
+file each time they're shown.
 
 ### Files and scripts shared with other repositories
 
@@ -246,22 +255,47 @@ through `sudo`) can change anything on the Wombat.
 
 ### Resources
 
-`rc/*.qrc` compiles icons, fonts, and QML into the binary. Font Awesome icons
-resolve to a doubled path because the `.qrc` prefix repeats the directory:
-`:/icons/fontawesome/solid/icons/fontawesome/solid/<name>.svg`. The QML
-files are the lock and loading screens. The `ts/` translations aren't
-compiled: `QM_FILES` is never set, so the build installs no `.qm` files to
-`/etc/botui/locale`.
+`rc/*.qrc` compiles icons, fonts, and the style sheet into the binary. Font
+Awesome icons resolve to a doubled path because the `.qrc` prefix repeats the
+directory: `:/icons/fontawesome/solid/icons/fontawesome/solid/<name>.svg`.
+`rc/icons/botui/` holds botui's own icons, such as the Motors tile's
+engine, drawn as black shapes on Font Awesome's 512-unit grid;
+`UiStandards::icon()` looks for a name there before Font Awesome. The `ts/`
+translations aren't compiled: `QM_FILES` is never set, so the build installs
+no `.qm` files to `/etc/botui/locale`.
+
+The fonts are Atkinson Hyperlegible Next and Mono, under the licenses in
+`rc/fonts/`. `rc/style/botui.qss` is the style sheet for the whole app; style
+widgets there rather than with inline `setStyleSheet()` calls, and keep the
+palette in `main.cpp` in step with it. Reuse its shared rules before adding
+`#objectName` ones. A button's `variant` property colors it: `primary` for a
+screen's main action, `run`, `danger` for filled red, and `destructive` for
+red text on actions that delete or reset. A `role` property styles frames
+and labels: a `card` frame holds a screen's content in `setting` rows, or
+`info` rows of a `key` and its `value` (`first` on the top row drops its
+divider), and labels take roles such as `title`, `name`, and `description`.
+`UiStandards::setUpTile()` makes a button a row or column tile with an icon,
+`setUpSegments()` makes a frame a row of choices and returns their
+`QButtonGroup`, and `setButtonIcon()` gives a button an icon in its text
+color. Rules that test a property aren't reapplied when it changes after the
+widget is shown; change it with `UiStandards::setStyleProperty()`. Its font
+rules override fonts set in `.ui` files and code, but only the properties
+they name, so `.ui` sizes still apply. Lists use `ListDelegate`, which draws
+an item's icon, its text, and a detail line from `ListDelegate::DetailRole`.
+`UiStandards::setEmptyText()` says what an empty list would hold, and
+`hideBlankInfoRows()` hides a card's `info` rows that have no value. Lists
+drawn by a `QItemDelegate`, such as the sensor list, ignore the `::item`
+rules.
 
 ### Legacy code
 
-Every `.cpp` in `src/` is compiled, but some classes are never shown or
-instantiated: `FirstRunWizard`, `TestWizard` and its pages, `PairWidget`,
-`PidTunerWidget`, `AccessoriesWidget`, `CreateWidget`, `DepthSensorWidget`,
-`MotorsWidget`, `SerialIODevice`, `ConnectionedARDroneInputProvider`,
-`CommunicationSettingsWidget`, and `KissIdeSettingsWidget`. `SystemPrefix`
-(rooted at `/kovan`) and the other `/kovan` paths are Kovan leftovers that do
-nothing useful on a Wombat. Check that a screen is reachable from `HomeWidget`
+Every `.cpp` in `src/` is compiled, but some code is never reached: the
+compile path described under Running programs, `ProgramArgsWidget` (its
+button on Programs is hidden), `FileActions` (no action is registered, so
+Files opens folders but no files), and `RootController::presentQml()` with
+`DeclarativeView` (nothing calls it). `SystemPrefix` (rooted at `/kovan`) and
+the other `/kovan` paths are Kovan leftovers that do nothing useful on a
+Wombat. Check that a screen is reachable from `HomeWidget`
 before changing it to fix a bug.
 
 ## Conventions and gotchas

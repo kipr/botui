@@ -2,24 +2,19 @@
 #include "AboutWidget.h"
 
 #include "MenuBar.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include <QLayout>
-#include <QLabel>
-bool eventModeEnabled;
 
 StandardWidget::StandardWidget(Device *device, QWidget *parent)
 		: QWidget(parent),
 			m_device(device),
-			m_menuBar(new MenuBar(this)),
-			m_statusBar(0)
+			m_menuBar(new MenuBar(device, this))
 {
 }
 
 StandardWidget::~StandardWidget()
 {
 	delete m_menuBar;
-	delete m_statusBar;
 }
 
 void StandardWidget::disableMenuBar()
@@ -34,93 +29,18 @@ void StandardWidget::enableMenuBar()
 
 void StandardWidget::setupConnections(AboutWidget *aboutWidget)
 {
-	connect(aboutWidget, &AboutWidget::eventModeEnabled, this, &StandardWidget::addEventModeLabel);
-	connect(aboutWidget, &AboutWidget::eventModeDisabled, this, &StandardWidget::removeEventModeLabel);
+	connect(aboutWidget, &AboutWidget::eventModeEnabled, m_menuBar, &MenuBar::refreshStatus);
+	connect(aboutWidget, &AboutWidget::eventModeDisabled, m_menuBar, &MenuBar::refreshStatus);
 }
 
-void StandardWidget::reloadStatusBar()
-{
-
-	if (!m_statusBar)
-	{
-		m_statusBar = new StatusBar(this);
-		m_statusBar->loadDefaultWidgets();
-		if (layout())
-			layout()->addWidget(m_statusBar);
-
-		if (eventModeEnabled)
-		{
-			m_statusBar->addPermanentEventModeLabel();
-		}
-		else if (eventModeEnabled == false)
-		{
-			m_statusBar->removePermanentEventModeLabel();
-		}
-	}
-}
-void StandardWidget::performStandardSetup(const QString &title, const bool &statusBar)
+void StandardWidget::performStandardSetup(const QString &title)
 {
 	m_menuBar->addHomeAndBackButtons();
 	m_menuBar->setTitle(title);
 	if (layout())
 		layout()->setMenuBar(m_menuBar);
-
-	if (!statusBar)
-		return;
-	m_statusBar = new StatusBar(this);
-	m_statusBar->loadDefaultWidgets();
-	if (layout())
-		layout()->addWidget(m_statusBar);
-
-	if (eventModeEnabled)
-	{
-		m_statusBar->addPermanentEventModeLabel();
-	}
-	else if (eventModeEnabled == false)
-	{
-		m_statusBar->removePermanentEventModeLabel();
-	}
 }
 
-void StandardWidget::deleteStatusBar()
-{
-	if (m_statusBar)
-	{
-		delete m_statusBar;
-		m_statusBar = nullptr;
-	}
-}
-
-void StandardWidget::addEventModeLabel()
-{
-	qDebug() << "inside addEventModeLabel, triggering StatusBar addPermanentEventModeLabel";
-	eventModeEnabled = true;
-	if (m_statusBar)
-	{
-		m_statusBar->addPermanentEventModeLabel();
-	}
-}
-
-void StandardWidget::removeEventModeLabel()
-{
-	qDebug() << "inside removeEventModeLabel, triggering StatusBar removePermanentEventModeLabel";
-	eventModeEnabled = false;
-	if (m_statusBar)
-	{
-		m_statusBar->removePermanentEventModeLabel();
-	}
-}
-bool StandardWidget::isEventModeEnabled()
-{
-	if (eventModeEnabled)
-	{
-		return true;
-	}
-	else
-	{
-		return false;
-	}
-}
 Device *StandardWidget::device() const
 {
 	return m_device;
@@ -129,9 +49,4 @@ Device *StandardWidget::device() const
 MenuBar *StandardWidget::menuBar() const
 {
 	return m_menuBar;
-}
-
-StatusBar *StandardWidget::statusBar() const
-{
-	return m_statusBar;
 }

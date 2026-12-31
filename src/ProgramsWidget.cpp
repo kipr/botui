@@ -1,9 +1,8 @@
 #include "ProgramsWidget.h"
 #include "ui_ProgramsWidget.h"
 #include "MenuBar.h"
-#include "AreYouSureDialog.h"
+#include "MessageDialog.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "EditorWidget.h"
 #include "Config.h"
 #include "Device.h"
@@ -18,26 +17,12 @@
 #include "ProgramArgsWidget.h"
 #include "ProgramArguments.h"
 #include "CompileHelpers.h"
+#include "ListDelegate.h"
+#include "UiStandards.h"
 
-#include <QItemDelegate>
 #include <QThreadPool>
 #include <QTimer>
-#include <QMessageBox>
 #include <QDebug>
-
-class ItemDelegate : public QItemDelegate
-{
-public:
-	ItemDelegate(QObject *parent = 0)
-			: QItemDelegate(parent)
-	{
-	}
-
-	virtual QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const
-	{
-		return QSize(0, 22);
-	}
-};
 
 ProgramsWidget::ProgramsWidget(Device *device, QWidget *parent)
 		: StandardWidget(device, parent),
@@ -47,8 +32,10 @@ ProgramsWidget::ProgramsWidget(Device *device, QWidget *parent)
 	ui->setupUi(this);
 	performStandardSetup(tr("Programs"));
 
-	ui->programs->setItemDelegate(new ItemDelegate(this));
+	ui->programs->setItemDelegate(new ListDelegate(this));
 	ui->programs->setModel(m_model);
+	UiStandards::setButtonIcon(ui->run, "play", 22);
+	UiStandards::setButtonIcon(ui->edit, "pen");
 	connect(ui->run, SIGNAL(clicked()), SLOT(run()));
 	connect(ui->edit, SIGNAL(clicked()), SLOT(edit()));
 	connect(ui->add, SIGNAL(clicked()), SLOT(add()));
@@ -119,7 +106,7 @@ void ProgramsWidget::run()
 	qDebug() << name;
 	if (!projDir.exists("bin/botball_user_program"))
 	{
-		QMessageBox::warning(this, tr("No Executable"), tr("No executable exists for the selected proejct."));
+		MessageDialog::inform(tr("Nothing to run"), tr("%1 hasn't been compiled. Compile it in the KIPR IDE first.").arg(name));
 		return;
 	}
 
@@ -162,7 +149,8 @@ void ProgramsWidget::run()
 	// buffer. Without -e, script exits 0 whatever the program returns.
 	const bool success = Program::instance()->start(
 			"/usr/bin/script",
-			QStringList({"-q", "-e", "-c", cmd, "/dev/null"}));
+			QStringList({"-q", "-e", "-c", cmd, "/dev/null"}),
+			projDir.dirName());
 	if (success)
 		RootController::ref().presentWidget(programWidget);
 	else
@@ -310,8 +298,22 @@ void ProgramsWidget::compileFinished(const Compiler::OutputList &output, Concurr
 
 void ProgramsWidget::update()
 {
+	// The card always shows a program, so the first is selected until another is.
+	if (!ui->programs->selectionModel()->hasSelection() && m_model->rowCount() > 0)
+		ui->programs->setCurrentIndex(m_model->index(0, 0));
+
 	QModelIndexList currents = ui->programs->selectionModel()->selectedIndexes();
 	const bool good = currents.size() == 1;
+	if (good) {
+		ui->name->setText(m_model->data(currents[0]).toString());
+		ui->user->setText(m_model->user(currents[0]));
+		ui->built->setText(tr("Built %1").arg(m_model->built(currents[0])));
+	} else {
+		ui->name->setText(tr("No programs"));
+		ui->user->setText(tr("Programs show up here once the KIPR IDE compiles them."));
+		ui->built->clear();
+	}
+	ui->built->setVisible(good);
 	ui->run->setEnabled(good && !Program::instance()->isRunning());
 	ui->edit->setEnabled(good);
 	ui->remove->setEnabled(good);

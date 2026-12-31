@@ -8,7 +8,6 @@ namespace Ui
 }
 
 class MenuBar;
-class StatusBar;
 class Device;
 
 class ProgramSelectionWidget : public QWidget
@@ -26,7 +25,6 @@ private:
 	Ui::ProgramSelectionWidget *ui;
 	Device *m_device;
 	MenuBar *m_menuBar;
-	StatusBar *m_statusBar;
 };
 
 

@@ -5,52 +5,19 @@
 #include "RootController.h"
 #include "ChannelConfigWidget.h"
 #include "ChannelConfigWidgetFactory.h"
-#include "ChannelSettingsWidget.h"
-#include "CreateChannelDialog.h"
+#include "ListDelegate.h"
+#include "MessageDialog.h"
+#include "UiStandards.h"
 
 #include "CameraConfigModel.h"
 #include <QFileSystemModel>
-#include <QStyleOptionViewItem>
-#include <QItemDelegate>
-#include <QPainter>
+#include <QPushButton>
 #include <QDebug>
 
 #include <kipr/camera/camera.hpp>
 #include <kipr/config/config.hpp>
 
 using namespace kipr::config;
-
-class ChannelItemDelegate : public QItemDelegate
-{
-public:
-	ChannelItemDelegate(CameraConfigModel *model, QObject *parent = 0)
-		: QItemDelegate(parent),
-		m_model(model),
-		m_hsv(QIcon(":/icons/color_wheel.png").pixmap(16, 16)),
-		m_qr(QIcon(":/icons/qr.png").pixmap(16, 16))
-	{
-	}
-	
-	void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
-	{
-		QItemDelegate::paint(painter, option, index);
-
-		const QString &type = m_model->channelType(index);
-
-		QPixmap pixmap;
-		if(type == CAMERA_CHANNEL_TYPE_HSV_KEY) pixmap = m_hsv;
-		else if(type == CAMERA_CHANNEL_TYPE_QR_KEY) pixmap = m_qr;
-
-		const QPoint right = option.rect.topRight();
-		painter->drawPixmap(right.x() - 24, right.y() + option.rect.height() / 2 - 8,
-			16, 16, pixmap);
-	}
-	
-private:
-	CameraConfigModel *m_model;
-	QPixmap m_hsv;
-	QPixmap m_qr;
-};
 
 ChannelsWidget::ChannelsWidget(Device *device, QWidget *parent)
 	: StandardWidget(device, parent),
@@ -59,15 +26,19 @@ ChannelsWidget::ChannelsWidget(Device *device, QWidget *parent)
 {
 	ui->setupUi(this);
 	performStandardSetup(tr("Channels"));
+	UiStandards::setButtonIcon(ui->configure, "sliders-h");
+	UiStandards::setButtonIcon(ui->up, "arrow-up");
+	UiStandards::setButtonIcon(ui->down, "arrow-down");
+	UiStandards::setButtonIcon(ui->add, "plus");
+	UiStandards::setButtonIcon(ui->remove, "trash-alt");
 	ui->channels->setModel(m_model);
-	ui->channels->setItemDelegate(new ChannelItemDelegate(m_model, this));
+	ui->channels->setItemDelegate(new ListDelegate(this));
 	
 	connect(ui->add, SIGNAL(clicked()), SLOT(add()));
 	connect(ui->remove, SIGNAL(clicked()), SLOT(remove()));
 	connect(ui->up, SIGNAL(clicked()), SLOT(up()));
 	connect(ui->down, SIGNAL(clicked()), SLOT(down()));
 	connect(ui->configure, SIGNAL(clicked()), SLOT(configure()));
-	//connect(ui->options, SIGNAL(clicked()), SLOT(options()));
 	connect(ui->channels->selectionModel(),
 		SIGNAL(selectionChanged(QItemSelection, QItemSelection)),
 		SLOT(updateOptions()));
@@ -101,25 +72,13 @@ void ChannelsWidget::configure()
 		->selection().indexes();
 	if(indexes.size() != 1) return;
 	ChannelConfigWidget *widget = ChannelConfigWidgetFactory::create(
-		indexes[0], m_model->channelType(indexes[0]));
+		device(), indexes[0], m_model->channelType(indexes[0]));
 	if(!widget) return;
 	widget->setConfig(m_model->channelConfig(indexes[0]));
 	m_model->connect(widget, SIGNAL(configChanged(QModelIndex, Config)),
 		SLOT(setChannelConfig(QModelIndex, Config)));
 	RootController::ref().presentWidget(widget);
 }
-
-/*void ChannelsWidget::options() {
-	const QModelIndexList &indexes = ui->channels->selectionModel()
-		->selection().indexes();
-	if(indexes.size() != 1) return;
-	ChannelSettingsWidget *widget = new ChannelSettingsWidget(device());
-	widget->setIndex(indexes[0]);
-	widget->setConfig(m_model->channelConfig(indexes[0]));
-	m_model->connect(widget, SIGNAL(configChanged(QModelIndex, Config)),
-		SLOT(setChannelConfig(QModelIndex, Config)));
-	RootController::ref().presentWidget(widget);
-}*/
 
 void ChannelsWidget::up()
 {
@@ -150,9 +109,17 @@ void ChannelsWidget::down()
 void ChannelsWidget::add()
 {
 	if(isFull()) return;
-	CreateChannelDialog dialog;
-	if(RootController::ref().presentDialog(&dialog) == QDialog::Rejected) return;
-	m_model->addChannel(dialog.type());
+	MessageDialog dialog(tr("Add a channel"));
+	QPushButton *hsv = dialog.addOption("palette", tr("Color (HSV)"), tr("Tracks blobs of one color"));
+	QPushButton *qr = dialog.addOption("qrcode", tr("QR code"), tr("Finds and reads QR codes"));
+	dialog.addButton(UiStandards::cancelString(), QDialog::Rejected);
+	RootController::ref().presentDialog(&dialog);
+	if(dialog.clickedButton() == hsv)
+		m_model->addChannel(CAMERA_CHANNEL_TYPE_HSV_KEY);
+	else if(dialog.clickedButton() == qr)
+		m_model->addChannel(CAMERA_CHANNEL_TYPE_QR_KEY);
+	else
+		return;
 	updateOptions();
 }
 
@@ -161,6 +128,9 @@ void ChannelsWidget::remove()
 	const QModelIndexList &indexes = ui->channels->selectionModel()
 		->selection().indexes();
 	if(indexes.size() != 1) return;
+	if(!MessageDialog::confirm(tr("Delete %1?").arg(indexes[0].data().toString()),
+		tr("Its settings are deleted with it, and the channels after it move up. This can't be undone."),
+		tr("Delete"), QStringLiteral("danger"))) return;
 	m_model->removeChannel(indexes[0].row());
 	updateOptions();
 }

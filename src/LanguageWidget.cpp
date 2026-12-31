@@ -12,7 +12,7 @@ LanguageWidget::LanguageWidget(Device *device, QWidget *const parent)
   , ui(new Ui::LanguageWidget)
 {
   ui->setupUi(this);
-  performStandardSetup(tr("Language Widget"));
+  performStandardSetup(tr("Language"));
   
   LocaleModel *localeModel = new LocaleModel(this);
   ui->languages->setModel(localeModel);

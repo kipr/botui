@@ -2,7 +2,6 @@
 #define _FILEMANAGERWIDGET_H_
 
 #include <QWidget>
-#include <QAction>
 #include <QItemSelection>
 
 namespace Ui
@@ -22,7 +21,6 @@ public:
 	~FileManagerWidget();
 	
 private slots:
-	void exit();
 	void up();
 	
 	void open();
@@ -34,6 +32,7 @@ private slots:
 	void selectionChanged(const QItemSelection &selected);
 	
 private:
+	void showFolder(const QModelIndex &folder);
 	void updateOptions();
 	void compile(const QString &path);
 	
@@ -41,7 +40,6 @@ private:
 	Device *m_device;
 	MenuBar *m_menuBar;
 	QFileSystemModel *m_fs;
-	QAction *m_up;
 };
 
 #endif

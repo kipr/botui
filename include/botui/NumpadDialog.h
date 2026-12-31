@@ -2,17 +2,11 @@
 #define NumpadDialog_H
 
 #include "InputProviderWidget.h"
-#include "KeyButton.h"
 
-#include <QLabel>
-#include <QLineEdit>
-#include <QGridLayout>
 #include <limits>
 
-namespace Ui
-{
-	class NumpadDialog;
-}
+class QFrame;
+class QLabel;
 
 class NumpadDialog : public InputProviderWidget
 {
@@ -35,28 +29,27 @@ public:
 	void setInput(const QString &input);
 	QString input() const;
 
+protected:
+	void mousePressEvent(QMouseEvent *event) override;
+	void mouseReleaseEvent(QMouseEvent *event) override;
+
 private slots:
-	void displayChanged(QString);
-	void numberPressed();
-	void delPressed();
-	void clearPressed();
-	void decimalPressed();
-	void signPressed();
+	void keyPressed();
+	void okPressed();
 	
 private:
-	Ui::NumpadDialog *ui;
-	QGridLayout *grid;
-	QVBoxLayout *verticalLayout;
-	QLabel *label;
-	QLineEdit *display;
+	void setValue(const QString &value);
+	bool bounded() const;
 
-	bool m_decimalExists;
-	bool m_isEmpty;
+	QFrame *m_sheet;
+	QLabel *m_display;
+	QLabel *m_error;
+	QString m_value;
+	bool m_fresh;
+	bool m_scrimPressed;
+	InputType m_type;
 	double m_min;
 	double m_max;
-
-	KeyButton *makeButton(const char *, const QString&, const QString& = "");
-	bool inBounds(const double&) const;
 };
 
 #endif // NumpadDialog_H

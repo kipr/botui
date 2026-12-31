@@ -11,8 +11,10 @@ public:
         ~ChannelConfigurationsModel();
         
         QModelIndex defaultConfiguration() const;
+        QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
 private:
         QFileIconProvider *m_iconProvider;
+        QString m_defaultPath;
 };
 
 #endif

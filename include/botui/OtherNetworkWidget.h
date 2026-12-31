@@ -14,6 +14,7 @@ namespace Ui
 }
 
 class KeyboardDialog;
+class QButtonGroup;
 
 class OtherNetworkWidget : public StandardWidget
 {
@@ -33,6 +34,7 @@ private:
 	
 	KeyboardDialog *m_ssid;
 	KeyboardDialog *m_password;
+	QButtonGroup *m_security;
 };
 
 #endif

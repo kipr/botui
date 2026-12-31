@@ -16,7 +16,7 @@ class HsvChannelConfigWidget : public ChannelConfigWidget
 {
 Q_OBJECT
 public:
-	HsvChannelConfigWidget(const QModelIndex &index, QWidget *parent = 0);
+	HsvChannelConfigWidget(Device *device, const QModelIndex &index, QWidget *parent = 0);
 	~HsvChannelConfigWidget();
 	
 	virtual void refresh();

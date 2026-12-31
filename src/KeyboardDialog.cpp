@@ -1,222 +1,219 @@
 #include "KeyboardDialog.h"
-#include "ui_KeyboardDialog.h"
 
-#include <QDebug>
+#include "KeyButton.h"
+#include "UiStandards.h"
 
-KeyboardDialog::KeyboardDialog(const QString& text, Mode mode, QWidget *parent) :
-	InputProviderWidget(parent),
-	ui(new Ui::KeyboardDialog),
-	shifted(false)
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QVBoxLayout>
+
+#include <cstring>
+
+namespace
 {
-	ui->setupUi(this);
-	alphaVerticalLayout = new QVBoxLayout(this);
-	numVerticalLayout = new QVBoxLayout(this);
-	alphaVerticalLayout->setContentsMargins(0, 3, 0, 9);
-	numVerticalLayout->setContentsMargins(0, 3, 0, 9);
-	
-	label = new QLabel(this);
-	display = new QLineEdit(this);
-	QFont font;
-	font.setPointSize(16);
-	label->setText(text);
-	label->setFont(font);
-	display->setFont(font);
-	if(mode == Password) display->setEchoMode(QLineEdit::Password);
-	alphaVerticalLayout->addWidget(label);
-	alphaVerticalLayout->addWidget(display);
-	
-	ui->alphaGrid->addLayout(alphaVerticalLayout, 0, 0, 2, -1);
-	ui->numGrid->addLayout(numVerticalLayout, 0, 0, 2, -1);
-	
-	setupSpecialButtons();
-	setupAlphaButtons();
-	setupNumButtons();
-	
-	ui->numWidget->hide();
+const int keyHeight = 62;
+const int wideKeyWidth = 112;
+
+// The characters of the three rows that change with the layer. The third row
+// is the same on Numbers and Symbols, as on a phone.
+const char *const letters[] = { "qwertyuiop", "asdfghjkl", "zxcvbnm" };
+const QString numbers[] = {
+	QStringLiteral("1234567890"),
+	QStringLiteral("-/:;()$&@"),
+	QStringLiteral(".,?!'\"_")
+};
+const QString symbols[] = {
+	QStringLiteral("[]{}#%^*+="),
+	QStringLiteral("\\|~<>\u20AC\u00A3\u00A5\u2022"),
+	QStringLiteral(".,?!'\"_")
+};
+
+// The key types its "character" property rather than its label, because a
+// button label shows "&" only when it's written "&&".
+void setCharacter(KeyButton *key, const QString &character)
+{
+	key->setProperty("character", character);
+	key->setText(QString(character).replace('&', "&&"));
+}
+}
+
+KeyboardDialog::KeyboardDialog(const QString& text, Mode mode, QWidget *parent)
+	: InputProviderWidget(parent),
+	  m_display(new QLineEdit(this)),
+	  m_shift(nullptr),
+	  m_symbols(nullptr),
+	  m_layer(nullptr),
+	  m_currentLayer(Letters)
+{
+	// The keyboard sits at the bottom of the screen; the rest of this widget
+	// is see-through, so the screen shows dimmed above it.
+	QVBoxLayout *layout = new QVBoxLayout(this);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->addStretch(1);
+
+	QFrame *keyboard = new QFrame(this);
+	keyboard->setObjectName("keyboard");
+	layout->addWidget(keyboard);
+
+	QVBoxLayout *rows = new QVBoxLayout(keyboard);
+	rows->setContentsMargins(8, 10, 8, 8);
+	rows->setSpacing(8);
+
+	QHBoxLayout *top = new QHBoxLayout;
+	top->setSpacing(8);
+	QFrame *field = new QFrame(keyboard);
+	field->setObjectName("keyboardField");
+	field->setFixedHeight(keyHeight);
+	QVBoxLayout *fieldLayout = new QVBoxLayout(field);
+	fieldLayout->setContentsMargins(16, 4, 16, 4);
+	fieldLayout->setSpacing(0);
+	QLabel *label = new QLabel(text, field);
+	fieldLayout->addWidget(label);
+	fieldLayout->addWidget(m_display);
+	if(mode == Password) m_display->setEchoMode(QLineEdit::Password);
+	connect(m_display, &QLineEdit::returnPressed, this, &KeyboardDialog::accept);
+	setFocusProxy(m_display);
+	top->addWidget(field, 1);
+
+	QPushButton *cancel = new QPushButton(UiStandards::cancelString(), keyboard);
+	QPushButton *done = new QPushButton(tr("Done"), keyboard);
+	done->setProperty("variant", "primary");
+	UiStandards::setButtonIcon(done, "check");
+	for(QPushButton *button : { cancel, done }) {
+		button->setFocusPolicy(Qt::NoFocus);
+		button->setAutoDefault(false);
+		button->setFixedHeight(keyHeight);
+		top->addWidget(button);
+	}
+	connect(cancel, &QPushButton::clicked, this, &KeyboardDialog::reject);
+	connect(done, &QPushButton::clicked, this, &KeyboardDialog::accept);
+	rows->addLayout(top);
+	rows->addSpacing(4);
+
+	QHBoxLayout *row[4];
+	for(int i = 0; i < 4; ++i) {
+		row[i] = new QHBoxLayout;
+		row[i]->setSpacing(8);
+	}
+
+	m_shift = addKey(row[2], QString(), wideKeyWidth);
+	m_shift->setProperty("fn", true);
+	m_shift->setCheckable(true);
+	m_shift->setAccessibleName(tr("Shift"));
+	// Checked, the key is white, so its arrow turns black.
+	QIcon shiftIcon(UiStandards::icon("arrow-up", Qt::white, 22));
+	shiftIcon.addPixmap(UiStandards::icon("arrow-up", Qt::black, 22), QIcon::Normal, QIcon::On);
+	m_shift->setIcon(shiftIcon);
+	m_shift->setIconSize(QSize(22, 22));
+	connect(m_shift, &QPushButton::clicked, this, &KeyboardDialog::shiftPressed);
+
+	m_symbols = addKey(row[2], QString(), wideKeyWidth);
+	m_symbols->setProperty("fn", true);
+	connect(m_symbols, &QPushButton::clicked, this, &KeyboardDialog::symbolsPressed);
+
+	for(int r = 0; r < 3; ++r) {
+		const int count = int(strlen(letters[r]));
+		for(int i = 0; i < count; ++i) {
+			KeyButton *key = addKey(row[r], QString());
+			connect(key, &QPushButton::clicked, this, &KeyboardDialog::characterPressed);
+			m_characters.append(key);
+		}
+	}
+
+	KeyButton *backspace = addKey(row[2], QString(), wideKeyWidth);
+	backspace->setProperty("fn", true);
+	backspace->setAccessibleName(tr("Backspace"));
+	backspace->setIcon(UiStandards::icon("backspace", Qt::white, 24));
+	backspace->setIconSize(QSize(24, 24));
+	backspace->setAutoRepeat(true);
+	connect(backspace, &QPushButton::clicked, m_display, &QLineEdit::backspace);
+
+	m_layer = addKey(row[3], QString(), wideKeyWidth);
+	m_layer->setProperty("fn", true);
+	connect(m_layer, &QPushButton::clicked, this, &KeyboardDialog::layerPressed);
+	KeyButton *space = addKey(row[3], tr("space"), 470);
+	connect(space, &QPushButton::clicked, this, [this]() { m_display->insert(" "); });
+	for(const QString &character : { QStringLiteral("-"), QStringLiteral(".") }) {
+		KeyButton *key = addKey(row[3], QString());
+		setCharacter(key, character);
+		connect(key, &QPushButton::clicked, this, &KeyboardDialog::characterPressed);
+	}
+
+	for(int i = 0; i < 4; ++i) {
+		row[i]->insertStretch(0, 1);
+		row[i]->addStretch(1);
+		rows->addLayout(row[i]);
+	}
+
+	showLayer(Letters);
 }
 
 KeyboardDialog::~KeyboardDialog()
 {
-	delete ui;
 }
 
 void KeyboardDialog::setInput(const QString &input)
 {
-	display->setText(input);
+	m_display->setText(input);
 }
 
 QString KeyboardDialog::input() const
 {
-	return display->text();
+	return m_display->text();
 }
 
-void KeyboardDialog::symbolPressed()
+void KeyboardDialog::characterPressed()
 {
-	KeyButton *button = qobject_cast<KeyButton *>(sender());
-	display->insert(button->text());
-	
-	if(shifted) shiftPressed();
-}
-
-void KeyboardDialog::spacePressed()
-{
-	display->insert(" ");
+	KeyButton *key = qobject_cast<KeyButton *>(sender());
+	m_display->insert(key->property("character").toString());
+	if(m_shift->isChecked()) {
+		m_shift->setChecked(false);
+		shiftPressed();
+	}
 }
 
 void KeyboardDialog::shiftPressed()
 {
-	for(int i = 0; i < 26; ++i) alphaButtons[i]->switchLabel();
-	shifted = !shifted;
+	showLayer(Letters);
 }
 
-void KeyboardDialog::delPressed()
+void KeyboardDialog::layerPressed()
 {
-	display->backspace();
+	m_shift->setChecked(false);
+	showLayer(m_currentLayer == Letters ? Numbers : Letters);
 }
 
-void KeyboardDialog::numPressed()
+void KeyboardDialog::symbolsPressed()
 {
-	if(shifted)
-		shiftPressed();
-	
-	if(!numButton->isSwitched())
-	{
-		ui->alphaWidget->hide();
-	
-		numVerticalLayout->addWidget(label);
-		numVerticalLayout->addWidget(display);
-		ui->numGrid->addWidget(enterButton, 5, 16, 1, 4);
-		ui->numGrid->addWidget(cancelButton, 5, 4, 1, 4);
-		ui->numGrid->addWidget(spaceButton, 5, 8, 1, 8);
-		ui->numGrid->addWidget(delButton, 4, 15, 1, 5);
-		ui->numGrid->addWidget(numButton, 5, 0, 1, 4);
-		
-		ui->numWidget->show();
-	} else {
-		if(symButton->isSwitched()) symPressed();
-		ui->numWidget->hide();
-		
-		alphaVerticalLayout->addWidget(label);
-		alphaVerticalLayout->addWidget(display);
-		ui->alphaGrid->addWidget(enterButton, 5, 16, 1, 4);
-		ui->alphaGrid->addWidget(cancelButton, 5, 4, 1, 4);
-		ui->alphaGrid->addWidget(spaceButton, 5, 8, 1, 8);
-		ui->alphaGrid->addWidget(delButton, 4, 17, 1, 3);
-		ui->alphaGrid->addWidget(numButton, 5, 0, 1, 4);
-		
-		ui->alphaWidget->show();
+	showLayer(m_currentLayer == Symbols ? Numbers : Symbols);
+}
+
+KeyButton *KeyboardDialog::addKey(QHBoxLayout *row, const QString &text, int width)
+{
+	KeyButton *key = new KeyButton(text, this);
+	key->setFixedSize(width, keyHeight);
+	row->addWidget(key);
+	return key;
+}
+
+void KeyboardDialog::showLayer(Layer layer)
+{
+	m_currentLayer = layer;
+	const bool upper = m_shift->isChecked();
+	int index = 0;
+	for(int r = 0; r < 3; ++r) {
+		const QString characters = layer == Letters ? QString::fromLatin1(letters[r])
+			: layer == Numbers ? numbers[r] : symbols[r];
+		const int count = int(strlen(letters[r]));
+		for(int i = 0; i < count; ++i, ++index)
+			setCharacter(m_characters[index], upper ? characters.at(i).toUpper() : QString(characters.at(i)));
 	}
-	numButton->switchLabel();
-}
-
-void KeyboardDialog::symPressed()
-{
-	for(int i = 0; i < 25; ++i) numButtons[i]->switchLabel();
-	symButton->switchLabel();
-}
-
-KeyButton *KeyboardDialog::makeButton(const char *slot, const QString& firstLabel, const QString& secondLabel)
-{
-	KeyButton *button = new KeyButton(firstLabel, secondLabel, this);
-	connect(button, SIGNAL(clicked()), this, slot);
-	return button;
-}
-
-void KeyboardDialog::setupAlphaButtons()
-{
-	alphaButtons[0] = makeButton(SLOT(symbolPressed()), "q", "Q");
-	alphaButtons[1] = makeButton(SLOT(symbolPressed()), "w", "W");
-	alphaButtons[2] = makeButton(SLOT(symbolPressed()), "e", "E");
-	alphaButtons[3] = makeButton(SLOT(symbolPressed()), "r", "R");
-	alphaButtons[4] = makeButton(SLOT(symbolPressed()), "t", "T");
-	alphaButtons[5] = makeButton(SLOT(symbolPressed()), "y", "Y");
-	alphaButtons[6] = makeButton(SLOT(symbolPressed()), "u", "U");
-	alphaButtons[7] = makeButton(SLOT(symbolPressed()), "i", "I");
-	alphaButtons[8] = makeButton(SLOT(symbolPressed()), "o", "O");
-	alphaButtons[9] = makeButton(SLOT(symbolPressed()), "p", "P");
-	
-	alphaButtons[10] = makeButton(SLOT(symbolPressed()), "a", "A");
-	alphaButtons[11] = makeButton(SLOT(symbolPressed()), "s", "S");
-	alphaButtons[12] = makeButton(SLOT(symbolPressed()), "d", "D");
-	alphaButtons[13] = makeButton(SLOT(symbolPressed()), "f", "F");
-	alphaButtons[14] = makeButton(SLOT(symbolPressed()), "g", "G");
-	alphaButtons[15] = makeButton(SLOT(symbolPressed()), "h", "H");
-	alphaButtons[16] = makeButton(SLOT(symbolPressed()), "j", "J");
-	alphaButtons[17] = makeButton(SLOT(symbolPressed()), "k", "K");
-	alphaButtons[18] = makeButton(SLOT(symbolPressed()), "l", "L");
-	
-	alphaButtons[19] = makeButton(SLOT(symbolPressed()), "z", "Z");
-	alphaButtons[20] = makeButton(SLOT(symbolPressed()), "x", "X");
-	alphaButtons[21] = makeButton(SLOT(symbolPressed()), "c", "C");
-	alphaButtons[22] = makeButton(SLOT(symbolPressed()), "v", "V");
-	alphaButtons[23] = makeButton(SLOT(symbolPressed()), "b", "B");
-	alphaButtons[24] = makeButton(SLOT(symbolPressed()), "n", "N");
-	alphaButtons[25] = makeButton(SLOT(symbolPressed()), "m", "M");
-	
-	for(int i = 0; i < 10; ++i)
-		ui->alphaGrid->addWidget(alphaButtons[i], 2, i * 2, 1, 2);
-	
-	for(int i = 0; i < 9; ++i)
-		ui->alphaGrid->addWidget(alphaButtons[i + 10], 3, i * 2 + 1, 1, 2);
-	
-	for(int i = 0; i < 7; ++i)
-		ui->alphaGrid->addWidget(alphaButtons[i + 19], 4, i * 2 + 3, 1, 2);
-}
-
-void KeyboardDialog::setupNumButtons()
-{
-	numButtons[0] = makeButton(SLOT(symbolPressed()), "1", "[");
-	numButtons[1] = makeButton(SLOT(symbolPressed()), "2", "]");
-	numButtons[2] = makeButton(SLOT(symbolPressed()), "3", "{");
-	numButtons[3] = makeButton(SLOT(symbolPressed()), "4", "}");
-	numButtons[4] = makeButton(SLOT(symbolPressed()), "5", "#");
-	numButtons[5] = makeButton(SLOT(symbolPressed()), "6", "%");
-	numButtons[6] = makeButton(SLOT(symbolPressed()), "7", "^");
-	numButtons[7] = makeButton(SLOT(symbolPressed()), "8", "*");
-	numButtons[8] = makeButton(SLOT(symbolPressed()), "9", "+");
-	numButtons[9] = makeButton(SLOT(symbolPressed()), "0", "=");
-	
-	numButtons[10] = makeButton(SLOT(symbolPressed()), "-", "_");
-	numButtons[11] = makeButton(SLOT(symbolPressed()), "/", "\\");
-	numButtons[12] = makeButton(SLOT(symbolPressed()), ":", "|");
-	numButtons[13] = makeButton(SLOT(symbolPressed()), ";", "~");
-	numButtons[14] = makeButton(SLOT(symbolPressed()), "(", "<");
-	numButtons[15] = makeButton(SLOT(symbolPressed()), ")", ">");
-	numButtons[16] = makeButton(SLOT(symbolPressed()), "$", QChar(0x20AC));
-	numButtons[17] = makeButton(SLOT(symbolPressed()), "&", QChar(0x00A3));
-	numButtons[18] = makeButton(SLOT(symbolPressed()), "@", QChar(0x00A5));
-	numButtons[19] = makeButton(SLOT(symbolPressed()), "\"", QChar(0x2022));
-	
-	numButtons[20] = makeButton(SLOT(symbolPressed()), ".", ".");
-	numButtons[21] = makeButton(SLOT(symbolPressed()), ",", ",");
-	numButtons[22] = makeButton(SLOT(symbolPressed()), "?", "?");
-	numButtons[23] = makeButton(SLOT(symbolPressed()), "!", "!");
-	numButtons[24] = makeButton(SLOT(symbolPressed()), "'", "'");
-
-	for(int i = 0; i < 10; i++) {
-		ui->numGrid->addWidget(numButtons[i], 2, i * 2, 1, 2);
-		ui->numGrid->addWidget(numButtons[i + 10], 3, i * 2, 1, 2);
-	}
-	
-	for(int i = 0; i < 5; i++)
-		ui->numGrid->addWidget(numButtons[i + 20], 4, i * 2 + 5, 1, 2);
-}
-
-void KeyboardDialog::setupSpecialButtons()
-{
-	enterButton = makeButton(SLOT(accept()), "Ent");
-	cancelButton = makeButton(SLOT(reject()), "Cancel");
-	spaceButton = makeButton(SLOT(spacePressed()), "Space");
-	shiftButton = makeButton(SLOT(shiftPressed()), "Sft");
-	delButton = makeButton(SLOT(delPressed()), "Del");
-	numButton = makeButton(SLOT(numPressed()), "123", "ABC");
-	symButton = makeButton(SLOT(symPressed()), "#+=", "123");
-	
-	ui->alphaGrid->addWidget(enterButton, 5, 16, 1, 4);
-	ui->alphaGrid->addWidget(cancelButton, 5, 4, 1, 4);
-	ui->alphaGrid->addWidget(spaceButton, 5, 8, 1, 8);
-	ui->alphaGrid->addWidget(shiftButton, 4, 0, 1, 3);
-	ui->alphaGrid->addWidget(delButton, 4, 17, 1, 3);
-	ui->alphaGrid->addWidget(numButton, 5, 0, 1, 4);
-	ui->numGrid->addWidget(symButton, 4, 0, 1, 5);
+	m_shift->setVisible(layer == Letters);
+	m_symbols->setVisible(layer != Letters);
+	m_symbols->setText(layer == Symbols ? tr("123") : tr("#+="));
+	m_layer->setText(layer == Letters ? tr("123") : tr("ABC"));
 }

@@ -2,11 +2,9 @@
 #include "ui_SettingsWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include "Calibrate.h"
 #include "Options.h"
-#include "NotYetImplementedDialog.h"
 
 #include "ChannelConfigurationsWidget.h"
 #include "LanguageWidget.h"
@@ -14,6 +12,7 @@
 #include "WombatUpdateWidget.h"
 #include "CameraSettingsWidget.h"
 #include "BackupWidget.h"
+#include "UiStandards.h"
 
 #include <QDebug>
 
@@ -23,6 +22,13 @@ SettingsWidget::SettingsWidget(Device *device, QWidget *parent)
 {
 	ui->setupUi(this);
         performStandardSetup(tr("Settings"));
+	UiStandards::setUpTile(ui->cameraView, UiStandards::ColumnTile, "eye", tr("Camera view"));
+	UiStandards::setUpTile(ui->channels, UiStandards::ColumnTile, "palette", tr("Camera channels"));
+	UiStandards::setUpTile(ui->calibrate, UiStandards::ColumnTile, "crosshairs", tr("Calibrate touch"));
+	UiStandards::setUpTile(ui->language, UiStandards::ColumnTile, "language", tr("Language"));
+	UiStandards::setUpTile(ui->update, UiStandards::ColumnTile, "download", tr("Update"));
+	UiStandards::setUpTile(ui->backup, UiStandards::ColumnTile, "save", tr("Backup"));
+	UiStandards::setUpTile(ui->advanced, UiStandards::ColumnTile, "tools", tr("Advanced"));
 
 	connect(ui->channels, SIGNAL(clicked()), SLOT(channels()));
 	connect(ui->calibrate, SIGNAL(clicked()), SLOT(calibrate()));

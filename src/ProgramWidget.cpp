@@ -2,15 +2,15 @@
 #include "ui_ProgramWidget.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include "CompileProvider.h"
-#include "LockScreen.h"
 #include "Program.h"
 #include "UiStandards.h"
 
 #include <QTimer>
 #include <QDebug>
+
+#include <string.h>
 
 ProgramWidget::ProgramWidget(Program *program, Device *device, QWidget *parent)
   : StandardWidget(device, parent),
@@ -19,20 +19,16 @@ ProgramWidget::ProgramWidget(Program *program, Device *device, QWidget *parent)
   m_running(m_program->isRunning())
 {
   ui->setupUi(this);
-  performStandardSetup(tr("Program"), false);
-  // QAction *lock = menuBar()->addAction(UiStandards::lockString());
-  // connect(lock, SIGNAL(triggered()), SLOT(lock()));
+  performStandardSetup(tr("Program"));
+  menuBar()->showProgramControls();
   
   ui->extra->setVisible(false);
 
-  //Stop Button
-  QAction *m_button = menuBar()->addAction("Stop");
-  connect(m_button, SIGNAL(triggered()), SLOT(stoppressed()));
-  
   connect(m_program, SIGNAL(started()), SLOT(started()));
   connect(m_program,
     SIGNAL(finished(int, QProcess::ExitStatus)),
     SLOT(finished(int, QProcess::ExitStatus)));
+  connect(m_program, SIGNAL(stopped()), SLOT(stopped()));
   
   ui->console->setProcess(m_program->process());
   
@@ -78,17 +74,10 @@ ProgramWidget::ProgramWidget(Program *program, Device *device, QWidget *parent)
   }
 }
 
-void ProgramWidget::stoppressed()
+void ProgramWidget::stopped()
 {
-        ui->console->insertPlainText(QString("\nStop button pressed\n"));
-	ui->console->setProcess(0);
-  	m_program->stop();
-  	ui->console->insertPlainText(QString("Program exited\n"));
-}
-
-void ProgramWidget::lock()
-{
-  LockScreen::lock();
+  ui->console->setProcess(0);
+  ui->console->insertPlainText(tr("\nStopped from the touchscreen\n"));
 }
 
 void ProgramWidget::started()
@@ -102,7 +91,21 @@ void ProgramWidget::finished(int exitCode, QProcess::ExitStatus exitStatus)
 {
   ui->console->setProcess(0);
   m_program->stop();
-  ui->console->insertPlainText(QString("Program exited with code %1\n").arg(exitCode));
+  QString message;
+  switch(m_program->state()) {
+  case Program::Crashed:
+    message = exitStatus == QProcess::CrashExit
+      ? tr("Program crashed")
+      : tr("Program crashed: %1").arg(QString::fromLocal8Bit(strsignal(exitCode - 128)));
+    break;
+  case Program::ExitedWithError:
+    message = tr("Program exited with code %1").arg(exitCode);
+    break;
+  default:
+    message = tr("Program finished");
+    break;
+  }
+  ui->console->insertPlainText("\n" + message + "\n");
 }
 
 void ProgramWidget::buttonTextChanged(const ButtonProvider::ButtonId& id, const QString& text)

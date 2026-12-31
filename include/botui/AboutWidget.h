@@ -3,7 +3,6 @@
 
 #include "StandardWidget.h" // Include here if needed for inheritance
 #include <QProcess>
-#include <QMessageBox>
 namespace Ui
 {
 	class AboutWidget;
@@ -34,7 +33,6 @@ private slots:
 private:
 	Ui::AboutWidget *ui;
 	QProcess proc;
-	QMessageBox *msgBox;
 };
 
 #endif

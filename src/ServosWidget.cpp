@@ -1,45 +1,47 @@
 #include "ServosWidget.h"
 #include "ui_ServosWidget.h"
-#include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include "NumpadDialog.h"
+#include "UiStandards.h"
 
 #include <kipr/servo/servo.h>
 
+#include <QButtonGroup>
 #include <QDebug>
-#include <math.h>
+#include <QSignalBlocker>
+
+namespace
+{
+const int servoMaximum = 2047;
+const int servoCenter = 1024;
+}
 
 ServosWidget::ServosWidget(Device *device, QWidget *parent)
 	: StandardWidget(device, parent),
 	ui(new Ui::ServosWidget),
-	m_provider(new NumpadDialog(QString(), this))
+	m_provider(new NumpadDialog(tr("Servo position"), NumpadDialog::Integer, 0, servoMaximum, this))
 {
 	ui->setupUi(this);
 	performStandardSetup(tr("Servos"));
 	
+	m_ports = UiStandards::setUpSegments(ui->ports,
+		{ tr("Servo 0"), tr("Servo 1"), tr("Servo 2"), tr("Servo 3") });
 	ui->number->setInputProvider(m_provider);
+	ui->unit->setText(tr("position, 0–%1").arg(servoMaximum));
+	ui->slider->setRange(0, servoMaximum);
 	
-	connect(ui->dial, SIGNAL(valueChanged(double)), SLOT(positionChanged(double)));
-  connect(ui->number, SIGNAL(textEdited(QString)), SLOT(manualEntry(QString)));
-	connect(ui->port_0, SIGNAL(clicked()), SLOT(activeChanged()));
-	connect(ui->port_1, SIGNAL(clicked()), SLOT(activeChanged()));
-	connect(ui->port_2, SIGNAL(clicked()), SLOT(activeChanged()));
-	connect(ui->port_3, SIGNAL(clicked()), SLOT(activeChanged()));
-	connect(ui->enable, SIGNAL(clicked()), SLOT(enable()));
-	connect(ui->disable, SIGNAL(clicked()), SLOT(disable()));
+	connect(ui->slider, &QSlider::valueChanged, this, &ServosWidget::positionChanged);
+	connect(ui->number, &QLineEdit::textEdited, this, &ServosWidget::manualEntry);
+	connect(m_ports, &QButtonGroup::idToggled, this, &ServosWidget::activeChanged);
+	connect(ui->enabled, &QCheckBox::toggled, this, &ServosWidget::enabledToggled);
+	connect(ui->bigDown, &QPushButton::clicked, this, [this]() { step(-100); });
+	connect(ui->down, &QPushButton::clicked, this, [this]() { step(-10); });
+	connect(ui->center, &QPushButton::clicked, this, [this]() { ui->slider->setValue(servoCenter); });
+	connect(ui->up, &QPushButton::clicked, this, [this]() { step(10); });
+	connect(ui->bigUp, &QPushButton::clicked, this, [this]() { step(100); });
 	
-  // Setup ui for port 0 (the default servo)
-	ui->dial->setMinimumValue(0);
-	ui->dial->setMaximumValue(2047);
-	ui->dial->setValue(get_servo_position(0));
-	ui->dial->setLabel(0);
-	ui->port_0->setEnabled(false);
-  
-  const bool servoEnabled = get_servo_enabled(0);
-	ui->enable->setVisible(!servoEnabled);
-	ui->disable->setVisible(servoEnabled);
+	activeChanged(0, true);
 }
 
 ServosWidget::~ServosWidget()
@@ -48,66 +50,50 @@ ServosWidget::~ServosWidget()
 	delete m_provider;
 }
 
-void ServosWidget::positionChanged(const double &value)
+void ServosWidget::positionChanged(int value)
 {
-  // Keep position label in sync with dial
-	ui->number->setText(QString::number(round(value)));
-  
-	set_servo_position(ui->dial->label(), round(value));
+	ui->number->setText(QString::number(value));
+	set_servo_position(m_ports->checkedId(), value);
 }
 
-void ServosWidget::activeChanged()
+void ServosWidget::activeChanged(int port, bool checked)
 {
-	QObject *from = sender();
-		
-  // Set dial label for new servo
-  int newPort = -1;
-	if(from == ui->port_0) newPort = 0;
-	else if(from == ui->port_1) newPort = 1;
-	else if(from == ui->port_2) newPort = 2;
-	else if(from == ui->port_3) newPort = 3;
-  else return;
-  ui->dial->setLabel(newPort);
-  
-  // Set dial value for new servo
-  ui->dial->setValue(get_servo_position(newPort));
-	
-  // Enable/disable appropriate port buttons
-	ui->port_0->setEnabled(from != ui->port_0);
-	ui->port_1->setEnabled(from != ui->port_1);
-	ui->port_2->setEnabled(from != ui->port_2);
-	ui->port_3->setEnabled(from != ui->port_3);
-	
-  // Show/hide enable and disable buttons
-  const bool servoEnabled = get_servo_enabled(newPort);
-	ui->enable->setVisible(!servoEnabled);
-	ui->disable->setVisible(servoEnabled);
+	if (!checked)
+		return;
+	// Setting the slider sends the position the servo already has.
+	ui->slider->setValue(get_servo_position(port));
+	ui->number->setText(QString::number(ui->slider->value()));
+	showEnabled();
 }
 
-void ServosWidget::enable()
+void ServosWidget::enabledToggled(bool enabled)
 {
-  // Enable current servo
-  const int port = ui->dial->label();
-	enable_servo(port);
-  
-  // Update enable/disable button visibility
-	ui->enable->hide();
-	ui->disable->show();
+	const int port = m_ports->checkedId();
+	if (enabled)
+		enable_servo(port);
+	else
+		disable_servo(port);
+	showEnabled();
 }
 
-void ServosWidget::disable()
+void ServosWidget::step(int delta)
 {
-  // Disable current servo
-  const int port = ui->dial->label();
-	disable_servo(port);
-  
-  // Update enable/disable button visibility
-	ui->enable->show();
-	ui->disable->hide();
+	ui->slider->setValue(ui->slider->value() + delta);
 }
 
 void ServosWidget::manualEntry(const QString &text)
 {
-  // Keep dial in sync with position label
-	ui->dial->setValue(text.toInt());
+	ui->slider->setValue(text.toInt());
+}
+
+void ServosWidget::showEnabled()
+{
+	{
+		const QSignalBlocker blocker(ui->enabled);
+		ui->enabled->setChecked(get_servo_enabled(m_ports->checkedId()));
+	}
+	for (int i = 0; i < 4; ++i) {
+		const bool enabled = get_servo_enabled(i);
+		UiStandards::setSegmentDetail(m_ports->button(i), enabled ? tr("on") : tr("off"), enabled);
+	}
 }

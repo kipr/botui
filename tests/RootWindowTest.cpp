@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QCoreApplication>
+#include <QDialog>
 #include <QDir>
 #include <QEvent>
 #include <QFile>
@@ -69,6 +70,7 @@ private slots:
 	void pageSizeHintsCannotResizeShell();
 	void inputProviderUsesChildOverlay();
 	void activeInputRejectsNavigationAndNesting();
+	void dialogUsesCenteredChildLayer();
 	void calibrationUsesPersistentWindowAndDefersWrites();
 	void calibrationArtworkLoads();
 };
@@ -244,6 +246,64 @@ void RootWindowTest::activeInputRejectsNavigationAndNesting()
 	QCOMPARE(controller.depth(), 1U);
 	QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 	QVERIFY(refusedPage.isNull());
+}
+
+void RootWindowTest::dialogUsesCenteredChildLayer()
+{
+	RootController controller;
+	ObservedRootWindow window;
+	window.resize(800, 480);
+	QWidget *home = new QWidget;
+	controller.initialize(&window, home);
+	window.show();
+	QCoreApplication::processEvents();
+
+	const int topLevelCount = QApplication::topLevelWidgets().size();
+	QDialog dialog(home);
+	dialog.setFixedSize(400, 200);
+	QDialog nested(home);
+	nested.setFixedSize(300, 100);
+	TestInputProvider input(home);
+	int nestedResult = -1;
+	InputProviderWidget::Result inputResult = InputProviderWidget::Rejected;
+	QTimer::singleShot(0, &dialog, [&]() {
+		QVERIFY(window.dialogLayer()->isVisible());
+		QCOMPARE(window.dialogLayer()->geometry(), window.rect());
+		QVERIFY(!dialog.isWindow());
+		QVERIFY(dialog.isVisible());
+		QCOMPARE(dialog.geometry(), QRect(200, 140, 400, 200));
+
+		QTimer::singleShot(0, &input, [&]() {
+			QVERIFY(window.overlayLayer()->isVisible());
+			QVERIFY(dialog.isVisible());
+			input.accept();
+		});
+		inputResult = controller.presentInput(&input);
+		QVERIFY(dialog.isVisible());
+
+		// A tap outside the top dialog cancels only that one.
+		QTimer::singleShot(0, &nested, [&]() {
+			QCOMPARE(nested.geometry(), QRect(250, 190, 300, 100));
+			QTest::mouseClick(window.dialogLayer(), Qt::LeftButton, {}, QPoint(10, 10));
+		});
+		nestedResult = controller.presentDialog(&nested);
+		QVERIFY(dialog.isVisible());
+		QVERIFY(window.dialogLayer()->isVisible());
+
+		// Taps inside a dialog don't close it.
+		QTest::mouseClick(window.dialogLayer(), Qt::LeftButton, {}, QPoint(400, 240));
+		QVERIFY(dialog.isVisible());
+		dialog.accept();
+	});
+
+	QCOMPARE(controller.presentDialog(&dialog), int(QDialog::Accepted));
+	QCOMPARE(inputResult, InputProviderWidget::Accepted);
+	QCOMPARE(nestedResult, int(QDialog::Rejected));
+	QVERIFY(!window.dialogLayer()->isVisible());
+	QCOMPARE(dialog.parentWidget(), home);
+	QCOMPARE(nested.parentWidget(), home);
+	QVERIFY(!dialog.isVisible());
+	QCOMPARE(QApplication::topLevelWidgets().size(), topLevelCount);
 }
 
 void RootWindowTest::calibrationUsesPersistentWindowAndDefersWrites()

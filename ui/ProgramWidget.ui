@@ -27,28 +27,22 @@
   </property>
   <layout class="QVBoxLayout" name="verticalLayout" stretch="1,0,0">
    <property name="spacing">
-    <number>2</number>
+    <number>12</number>
    </property>
    <property name="leftMargin">
-    <number>6</number>
+    <number>14</number>
    </property>
    <property name="topMargin">
-    <number>6</number>
+    <number>14</number>
    </property>
    <property name="rightMargin">
-    <number>6</number>
+    <number>14</number>
    </property>
    <property name="bottomMargin">
-    <number>0</number>
+    <number>14</number>
    </property>
    <item>
     <widget class="ConsoleWidget" name="console">
-     <property name="font">
-      <font>
-       <family>Courier New</family>
-       <pointsize>22</pointsize>
-      </font>
-     </property>
      <property name="focusPolicy">
       <enum>Qt::NoFocus</enum>
      </property>
@@ -69,16 +63,23 @@
    <item>
     <widget class="QWidget" name="normal" native="true">
      <layout class="QHBoxLayout" name="horizontalLayout_3">
-      <property name="margin">
+      <property name="spacing">
+       <number>12</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
        <number>0</number>
       </property>
       <item>
        <widget class="QPushButton" name="a">
-        <property name="font">
-         <font>
-          <pointsize>33</pointsize>
-         </font>
-        </property>
         <property name="text">
          <string>A</string>
         </property>
@@ -86,11 +87,6 @@
       </item>
       <item>
        <widget class="QPushButton" name="b">
-        <property name="font">
-         <font>
-          <pointsize>33</pointsize>
-         </font>
-        </property>
         <property name="text">
          <string>B</string>
         </property>
@@ -98,11 +94,6 @@
       </item>
       <item>
        <widget class="QPushButton" name="c">
-        <property name="font">
-         <font>
-          <pointsize>33</pointsize>
-         </font>
-        </property>
         <property name="text">
          <string>C</string>
         </property>
@@ -114,16 +105,23 @@
    <item>
     <widget class="QWidget" name="extra" native="true">
      <layout class="QHBoxLayout" name="horizontalLayout_2">
-      <property name="margin">
+      <property name="spacing">
+       <number>12</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
        <number>0</number>
       </property>
       <item>
        <widget class="QPushButton" name="x">
-        <property name="font">
-         <font>
-          <pointsize>33</pointsize>
-         </font>
-        </property>
         <property name="text">
          <string>X</string>
         </property>
@@ -131,11 +129,6 @@
       </item>
       <item>
        <widget class="QPushButton" name="y">
-        <property name="font">
-         <font>
-          <pointsize>33</pointsize>
-         </font>
-        </property>
         <property name="text">
          <string>Y</string>
         </property>
@@ -143,11 +136,6 @@
       </item>
       <item>
        <widget class="QPushButton" name="z">
-        <property name="font">
-         <font>
-          <pointsize>33</pointsize>
-         </font>
-        </property>
         <property name="text">
          <string>Z</string>
         </property>

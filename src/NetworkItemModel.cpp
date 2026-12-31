@@ -4,6 +4,8 @@
 
 #include "NetworkItemModel.h"
 #include "NetworkManager.h"
+#include "ListDelegate.h"
+#include "UiStandards.h"
 
 struct NetworkItem : QStandardItem
 {
@@ -12,10 +14,9 @@ public:
 		: QStandardItem(network.ssid()),
 		m_network(network)
 	{
-		setSizeHint(QSize(32, 32));
-		if(m_network.security() != Network::None) {
-			setIcon(QIcon(":/tango/network-wireless-encrypted.png"));
-		}
+		setIcon(UiStandards::icon("wifi", QColor(0x1D4FCC), 24));
+		setData(m_network.security() == Network::None ? QObject::tr("Open") : m_network.securityString(),
+			ListDelegate::DetailRole);
 	}
 	
 	const Network &network() const

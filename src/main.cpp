@@ -1,31 +1,48 @@
-#include "BusyIndicator.h"
 #include "RootController.h"
 #include "RootWindow.h"
-#include "MechanicalStyle.h"
 #include "HomeWidget.h"
-#include "StatusBar.h"
 #include "WombatDevice.h"
-#include "FirstRunWizard.h"
 #include "FactoryWidget.h"
 #include "NetworkManager.h"
 #include "GuiSettingsWidget.h"
 #include "ScreenInversion.h"
-#include "TestWizard.h"
 #include "CursorManager.h"
 #include "NetworkSettingsWidget.h"
 #include <QApplication>
+#include <QColor>
 #include <QDir>
+#include <QFile>
 
 #include <QFont>
 #include <QFontDatabase>
+#include <QPalette>
+#include <QProxyStyle>
 #include <QSettings>
 #include <QStringList>
 #include <QTranslator>
 #include <QTimer>
 
+namespace
+{
+// A tap on a slider's track moves the handle there. Fusion would step it a
+// page toward the tap instead, which on a touchscreen feels like a missed tap.
+class TouchStyle : public QProxyStyle
+{
+public:
+	TouchStyle() : QProxyStyle("Fusion") {}
+
+	int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget,
+		QStyleHintReturn *returnData) const override
+	{
+		if (hint == SH_Slider_AbsoluteSetButtons)
+			return Qt::LeftButton;
+		return QProxyStyle::styleHint(hint, option, widget, returnData);
+	}
+};
+}
+
 int main(int argc, char* argv[])
-{ 
-	QApplication::setStyle(new MechanicalStyle);
+{
   QApplication::setOrganizationName("KIPR");
   QApplication::setApplicationName("botui");
   
@@ -65,25 +82,53 @@ int main(int argc, char* argv[])
   }
 	
 	QDir::setCurrent(QApplication::applicationDirPath());
-	qmlRegisterType<BusyIndicator>("ZapBsComponents", 1, 0, "BusyIndicator");
 	
-	// const int sansFontId = QFontDatabase::addApplicationFont(":/fonts/DejaVuSans-ExtraLight.ttf");
-	// const QString sansStyle = "ExtraLight";
-	// To test regular DejaVu Sans, comment out the two lines above and uncomment these:
-	const int sansFontId = QFontDatabase::addApplicationFont(":/fonts/DejaVuSans.ttf");
-	const QString sansStyle = "Book";
-	QFontDatabase::addApplicationFont(":/fonts/DejaVuSansMono.ttf");
+	const int sansFontId = QFontDatabase::addApplicationFont(":/fonts/AtkinsonHyperlegibleNext-Regular.ttf");
+	QFontDatabase::addApplicationFont(":/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf");
+	QFontDatabase::addApplicationFont(":/fonts/AtkinsonHyperlegibleNext-Bold.ttf");
+	QFontDatabase::addApplicationFont(":/fonts/AtkinsonHyperlegibleMono-Regular.ttf");
+	QFontDatabase::addApplicationFont(":/fonts/AtkinsonHyperlegibleMono-Bold.ttf");
 
+	// No style name is set: it would pin every widget to one face and override
+	// the font-weight the stylesheet asks for.
 	const QStringList sansFamilies = QFontDatabase::applicationFontFamilies(sansFontId);
-	if (!sansFamilies.isEmpty()) {
-		QFont appFont = QApplication::font();
+	QFont appFont = QApplication::font();
+	appFont.setPixelSize(18);
+	if (!sansFamilies.isEmpty())
 		appFont.setFamily(sansFamilies.constFirst());
-		appFont.setStyleName(sansStyle);
-		QApplication::setFont(appFont);
-	} else {
-		qWarning() << "Unable to load bundled DejaVu Sans font";
-	}
-	
+	else
+		qWarning() << "Unable to load bundled Atkinson Hyperlegible Next font";
+	QApplication::setFont(appFont);
+
+	// Fusion draws whatever rc/style/botui.qss doesn't style from this palette,
+	// so keep the two in step. It must be set before RootWindow, which copies
+	// the Window color.
+	QApplication::setStyle(new TouchStyle);
+	QPalette palette;
+	palette.setColor(QPalette::Window, QColor(0xE3E6EA));
+	palette.setColor(QPalette::WindowText, QColor(0x07090B));
+	palette.setColor(QPalette::Text, QColor(0x07090B));
+	palette.setColor(QPalette::ButtonText, QColor(0x07090B));
+	palette.setColor(QPalette::Base, QColor(0xFFFFFF));
+	palette.setColor(QPalette::Button, QColor(0xFFFFFF));
+	palette.setColor(QPalette::AlternateBase, QColor(0xF1F3F5));
+	palette.setColor(QPalette::Highlight, QColor(0x1D4FCC));
+	palette.setColor(QPalette::HighlightedText, QColor(0xFFFFFF));
+	palette.setColor(QPalette::PlaceholderText, QColor(0x5F6873));
+	palette.setColor(QPalette::Link, QColor(0x1D4FCC));
+	palette.setColor(QPalette::Disabled, QPalette::WindowText, QColor(0x5F6873));
+	palette.setColor(QPalette::Disabled, QPalette::Text, QColor(0x5F6873));
+	palette.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(0x5F6873));
+	palette.setColor(QPalette::Disabled, QPalette::Base, QColor(0xF1F3F5));
+	palette.setColor(QPalette::Disabled, QPalette::Button, QColor(0xF1F3F5));
+	QApplication::setPalette(palette);
+
+	QFile theme(":/style/botui.qss");
+	if (theme.open(QIODevice::ReadOnly))
+		app.setStyleSheet(QString::fromUtf8(theme.readAll()));
+	else
+		qWarning() << "Unable to load stylesheet" << theme.fileName();
+
 	srand(time(NULL));
 	
 	Wombat::Device device;

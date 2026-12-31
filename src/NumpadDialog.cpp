@@ -1,69 +1,110 @@
 #include "NumpadDialog.h"
-#include "ui_NumpadDialog.h"
-#include "LineEdit.h"
+
+#include "KeyButton.h"
+#include "UiStandards.h"
+
+#include <QFrame>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QMouseEvent>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QVBoxLayout>
+
+namespace
+{
+const int maxDigits = 7;
+const QString signKey = QStringLiteral("±");
+}
 
 NumpadDialog::NumpadDialog(const QString& text, InputType type, const double& min, const double& max, QWidget *parent)
 	: InputProviderWidget(parent),
-	ui(new Ui::NumpadDialog),
-	m_decimalExists(false),
-	m_isEmpty(true),
-	m_min(min),
-	m_max(max)
+	  m_sheet(new QFrame(this)),
+	  m_display(new QLabel(m_sheet)),
+	  m_error(new QLabel(m_sheet)),
+	  m_fresh(true),
+	  m_scrimPressed(false),
+	  m_type(type),
+	  m_min(min),
+	  m_max(max)
 {
-	ui->setupUi(this);
-	grid = qobject_cast<QGridLayout *>(layout());
-	verticalLayout = new QVBoxLayout();
-	verticalLayout->setContentsMargins(0, 3, 0, 9);
+	// The number pad is a sheet in the middle of the screen; the rest of this
+	// widget is see-through, so the screen shows dimmed around it.
+	QVBoxLayout *layout = new QVBoxLayout(this);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->addWidget(m_sheet, 0, Qt::AlignCenter);
 
-	QFont font;
-	font.setPointSize(18);
+	m_sheet->setObjectName("numpad");
+	m_sheet->setFixedSize(640, 420);
+	QHBoxLayout *columns = new QHBoxLayout(m_sheet);
+	columns->setContentsMargins(20, 20, 20, 20);
+	columns->setSpacing(20);
 
-	/* Setup the title label */
-	if(m_min != -std::numeric_limits<double>::max() && m_max != std::numeric_limits<double>::max())
-		label = new QLabel(text + " (" + QString::number(m_min) + tr(" to ") + QString::number(m_max) + ")");
-	else
-		label = new QLabel(text);
-	label->setFont(font);
-	verticalLayout->addWidget(label);
+	QVBoxLayout *left = new QVBoxLayout;
+	left->setSpacing(10);
+	QLabel *title = new QLabel(text, m_sheet);
+	title->setProperty("role", "title");
+	title->setWordWrap(true);
+	title->setVisible(!text.isEmpty());
+	left->addWidget(title);
+	QLabel *range = new QLabel(tr("%1 to %2").arg(m_min).arg(m_max), m_sheet);
+	range->setProperty("role", "body");
+	range->setVisible(bounded());
+	left->addWidget(range);
+	left->addSpacing(6);
+	m_display->setObjectName("numpadDisplay");
+	m_display->setFixedHeight(84);
+	m_display->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+	left->addWidget(m_display);
+	m_error->setProperty("role", "error");
+	m_error->setWordWrap(true);
+	left->addWidget(m_error);
+	left->addStretch(1);
 
-	/* Setup the display */
-	display = new QLineEdit(this);
-	display->setFocusPolicy(Qt::NoFocus);
-	display->setAlignment(Qt::AlignRight);
-	display->setFont(font);
-	verticalLayout->addWidget(display);
-	
-	grid->addLayout(verticalLayout, 0, 0, 2, -1);
-
-	/* Setup and add digit buttons */
-	KeyButton *numberButtons[10];
-	for(int i = 0; i < 10; ++i) {
-		numberButtons[i] = makeButton(SLOT(numberPressed()), QString::number(i));
-		if(!i) continue;
-		const int row = (9 - i) / 3 + 2;
-		const int column = (i - 1) % 3;
-		grid->addWidget(numberButtons[i], row, column);
+	QPushButton *ok = new QPushButton(tr("OK"), m_sheet);
+	ok->setProperty("variant", "primary");
+	UiStandards::setButtonIcon(ok, "check");
+	QPushButton *cancel = new QPushButton(UiStandards::cancelString(), m_sheet);
+	for(QPushButton *button : { ok, cancel }) {
+		button->setFocusPolicy(Qt::NoFocus);
+		button->setAutoDefault(false);
+		left->addWidget(button);
 	}
-	grid->addWidget(numberButtons[0], 5, 1);
+	connect(ok, &QPushButton::clicked, this, &NumpadDialog::okPressed);
+	connect(cancel, &QPushButton::clicked, this, &NumpadDialog::reject);
 
-	/* Setup and add other buttons */
-	KeyButton *enterButton = makeButton(SLOT(accept()), tr("ENT"));
-	KeyButton *delButton = makeButton(SLOT(delPressed()), tr("DEL"));
-	KeyButton *clearButton = makeButton(SLOT(clearPressed()), tr("C"), "X");
-	clearButton->switchLabel();
-	KeyButton *decimalButton = makeButton(SLOT(decimalPressed()), ".");
-	KeyButton *signButton = makeButton(SLOT(signPressed()), "+/-");
-	grid->addWidget(enterButton, 4, 3, 2, 1);
-	grid->addWidget(delButton, 3, 3);
-	grid->addWidget(clearButton, 2, 3);
-	grid->addWidget(decimalButton, 5, 2);
-	grid->addWidget(signButton, 5, 0);
+	QWidget *leftColumn = new QWidget(m_sheet);
+	leftColumn->setFixedWidth(250);
+	leftColumn->setLayout(left);
+	left->setContentsMargins(0, 0, 0, 0);
+	columns->addWidget(leftColumn);
 
-	/* Hide some buttons (if needed) */
-	if(type != NumpadDialog::Decimal) decimalButton->hide();
-	if(m_min >= 0.0) signButton->hide();
-
-	connect(display, SIGNAL(textChanged(QString)), this, SLOT(displayChanged(QString)));
+	QGridLayout *keys = new QGridLayout;
+	keys->setSpacing(8);
+	// A decimal pad needs a point more than a sign; nothing that asks for
+	// decimals takes negative numbers.
+	const QString corner = type == Decimal ? QStringLiteral(".") : signKey;
+	const QString labels[] = {
+		"7", "8", "9", "4", "5", "6", "1", "2", "3", corner, "0", QString()
+	};
+	for(int i = 0; i < 12; ++i) {
+		KeyButton *key = new KeyButton(labels[i], m_sheet);
+		key->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+		if(i == 11) {
+			key->setAccessibleName(tr("Backspace"));
+			key->setIcon(UiStandards::icon("backspace", QColor(0x07090B), 26));
+			key->setIconSize(QSize(26, 26));
+			key->setAutoRepeat(true);
+		}
+		if(labels[i] == signKey) {
+			key->setAccessibleName(tr("Plus or minus"));
+			key->setEnabled(m_min < 0);
+		}
+		connect(key, &QPushButton::clicked, this, &NumpadDialog::keyPressed);
+		keys->addWidget(key, i / 3, i % 3);
+	}
+	columns->addLayout(keys, 1);
 }
 
 NumpadDialog::NumpadDialog(const QString& text, QWidget *parent)
@@ -75,81 +116,80 @@ NumpadDialog::NumpadDialog(const QString& text, QWidget *parent)
 
 NumpadDialog::~NumpadDialog()
 {
-	delete ui;
 }
 
+// The first key replaces the value the pad opened with.
 void NumpadDialog::setInput(const QString &input)
 {
-	display->setText(input);
+	m_fresh = true;
+	m_error->clear();
+	setValue(input);
 }
 
 QString NumpadDialog::input() const
 {
-	return display->text();
+	return m_value;
 }
 
-void NumpadDialog::displayChanged(QString text)
+void NumpadDialog::keyPressed()
 {
-	if(m_isEmpty) {
-		m_isEmpty = false;
-		KeyButton *button = qobject_cast<KeyButton *>(grid->itemAtPosition(2, 3)->widget());
-		button->switchLabel();
-	} else if(text.isEmpty()) {
-		m_isEmpty = true;
-		KeyButton *button = qobject_cast<KeyButton *>(grid->itemAtPosition(2, 3)->widget());
-		button->switchLabel();
+	KeyButton *key = qobject_cast<KeyButton *>(sender());
+	const QString text = key->text();
+	QString value = m_fresh ? QString() : m_value;
+	m_fresh = false;
+	m_error->clear();
+
+	if(text.isEmpty()) {
+		value.chop(1);
+	} else if(text == signKey) {
+		value = value.startsWith('-') ? value.mid(1) : '-' + value;
+	} else if(text == ".") {
+		if(!value.contains('.')) value += value.isEmpty() || value == "-" ? "0." : ".";
+	} else if(value.count(QRegularExpression("[0-9]")) < maxDigits) {
+		if(value == "0") value.clear();
+		else if(value == "-0") value = "-";
+		value += text;
 	}
+	setValue(value);
 }
 
-void NumpadDialog::numberPressed()
+void NumpadDialog::okPressed()
 {
-	KeyButton *button = qobject_cast<KeyButton *>(sender());
-	QString newText = display->text() + button->text();
-	if(inBounds(newText.toDouble())) display->setText(newText);
-}
-
-void NumpadDialog::delPressed()
-{
-	QString text = display->text();
-	if(text.endsWith(".")) m_decimalExists = false;
-	text.chop(1);
-	if(inBounds(text.toDouble())) display->setText(text);
-}
-
-void NumpadDialog::clearPressed()
-{
-	KeyButton *button = qobject_cast<KeyButton *>(sender());
-	if(!button->isSwitched()) {
-		display->clear();
-		m_decimalExists = false;
-	} else reject();
-}
-
-void NumpadDialog::decimalPressed()
-{
-	if(m_decimalExists)
+	bool ok = false;
+	const double number = (m_value.isEmpty() ? QStringLiteral("0") : m_value).toDouble(&ok);
+	if(!ok || number < m_min || number > m_max) {
+		m_error->setText(bounded()
+			? tr("Enter a number from %1 to %2.").arg(m_min).arg(m_max)
+			: tr("Enter a number."));
 		return;
-	m_decimalExists = true;
-	display->setText(display->text() + ".");
+	}
+	setValue(m_type == Integer ? QString::number(qint64(number)) : QString::number(number));
+	accept();
 }
 
-void NumpadDialog::signPressed()
+// A tap outside the sheet cancels, like a tap outside a dialog.
+void NumpadDialog::mousePressEvent(QMouseEvent *event)
 {
-	QString text = display->text();
-	if(text.startsWith("-")) text = text.right(text.length() - 1);
-	else text = "-" + text;
-
-	if(inBounds(text.toDouble())) display->setText(text);
+	m_scrimPressed = !m_sheet->geometry().contains(event->position().toPoint());
 }
 
-KeyButton *NumpadDialog::makeButton(const char *slot, const QString& firstLabel, const QString& secondLabel)
+void NumpadDialog::mouseReleaseEvent(QMouseEvent *event)
 {
-	KeyButton *button = new KeyButton(firstLabel, secondLabel, this);
-	connect(button, SIGNAL(clicked()), this, slot);
-	return button;
+	if(m_scrimPressed && !m_sheet->geometry().contains(event->position().toPoint()))
+		reject();
+	m_scrimPressed = false;
 }
 
-bool NumpadDialog::inBounds(const double& value) const
+// The display shows a real minus sign, which reads better than a hyphen at
+// this size.
+void NumpadDialog::setValue(const QString &value)
 {
-	return (value >= m_min && value <= m_max);
+	m_value = value;
+	QString shown = value.isEmpty() ? QStringLiteral("0") : value;
+	m_display->setText(shown.replace('-', QChar(0x2212)));
+}
+
+bool NumpadDialog::bounded() const
+{
+	return m_min > -std::numeric_limits<double>::max() && m_max < std::numeric_limits<double>::max();
 }

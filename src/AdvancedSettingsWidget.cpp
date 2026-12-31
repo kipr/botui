@@ -3,15 +3,15 @@
 #include "SettingsProvider.h"
 #include "MenuBar.h"
 #include "RootController.h"
-#include "StatusBar.h"
 #include "Device.h"
 #include "Calibrate.h"
 #include "Options.h"
-#include "NotYetImplementedDialog.h"
 
 #include "NetworkSettingsWidget.h"
 #include "FactoryWidget.h"
 #include "GuiSettingsWidget.h"
+#include "BatterySettingsWidget.h"
+#include "UiStandards.h"
 
 #include <QDebug>
 
@@ -21,7 +21,11 @@ AdvancedSettingsWidget::AdvancedSettingsWidget(Device *device, QWidget *parent)
         ui(new Ui::AdvancedSettingsWidget)
 {
 	ui->setupUi(this);
-        performStandardSetup(tr("Advanced Settings"));
+        performStandardSetup(tr("Advanced"));
+	UiStandards::setUpTile(ui->network, UiStandards::RowTile, "wifi", tr("Network"));
+	UiStandards::setUpTile(ui->gui, UiStandards::RowTile, "desktop", tr("Display"));
+	UiStandards::setUpTile(ui->battery, UiStandards::RowTile, "battery-half", tr("Battery"));
+	UiStandards::setUpTile(ui->factory, UiStandards::RowTile, "microchip", tr("Factory tools"));
 
   #ifdef NETWORK_ENABLED
   ui->network->setEnabled(true);
@@ -32,6 +36,7 @@ AdvancedSettingsWidget::AdvancedSettingsWidget(Device *device, QWidget *parent)
 	connect(ui->network, SIGNAL(clicked()), SLOT(network()));
         connect(ui->factory, SIGNAL(clicked()), SLOT(factory()));
 	connect(ui->gui, SIGNAL(clicked()), SLOT(gui()));
+        connect(ui->battery, SIGNAL(clicked()), SLOT(battery()));
 	
 }
 
@@ -51,6 +56,11 @@ RootController::ref().presentWidget(new NetworkSettingsWidget(device()));
 void AdvancedSettingsWidget::gui()
 {
 	RootController::ref().presentWidget(new GuiSettingsWidget(device()));
+}
+
+void AdvancedSettingsWidget::battery()
+{
+  RootController::ref().presentWidget(new BatterySettingsWidget(device()));
 }
 
 void AdvancedSettingsWidget::factory()

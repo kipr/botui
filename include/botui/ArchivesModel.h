@@ -15,6 +15,9 @@ public:
 	~ArchivesModel();
 	
 	QString name(const QModelIndex &index) const;
+	QString user(const QModelIndex &index) const;
+	// When the program was last compiled, such as "today at 10:39".
+	QString built(const QModelIndex &index) const;
 	
 private slots:
 	void archiveChanged(const QString &name);

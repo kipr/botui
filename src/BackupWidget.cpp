@@ -2,18 +2,15 @@
 #include "ui_BackupWidget.h"
 
 #include <QApplication>
-#include <QMessageBox>
 #include <QProcess>
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
 
 #include "MenuBar.h"
-#include "StatusBar.h"
 #include "RootController.h"
 #include "SettingsWidget.h"
 #include "AboutWidget.h"
-#include "UnderConstructionWidget.h"
 #include "MotorsSensorsWidget.h"
 #include "ProgramsWidget.h"
 #include "FileManagerWidget.h"
@@ -21,10 +18,18 @@
 #include "ProgramSelectionWidget.h"
 #include "Program.h"
 #include "UiStandards.h"
-#include "LockScreen.h"
 #include "SystemUtils.h"
+#include "MessageDialog.h"
 
 QStringList errorFiles;
+
+// backup.sh and restore.sh exit with 0 even when files fail to copy, so a
+// finished script doesn't mean every file was copied; only the log says.
+static void informFinished(const QProcess *process, const QString &finished, const QString &failed)
+{
+    const bool ok = process->exitStatus() == QProcess::NormalExit && process->exitCode() == 0;
+    MessageDialog::inform(ok ? finished : failed, BackupWidget::tr("The log lists any files that weren't copied."));
+}
 
 BackupWidget::BackupWidget(Device *device, QWidget *widget)
     : StandardWidget(device, widget),
@@ -32,7 +37,12 @@ BackupWidget::BackupWidget(Device *device, QWidget *widget)
 {
     ui->setupUi(this);
     performStandardSetup("Backup");
+    UiStandards::setUpTile(ui->backupoption, UiStandards::ColumnTile, "save", tr("Back up to USB"),
+                           tr("Copies every program on this Wombat to the USB drive."));
+    UiStandards::setUpTile(ui->restore, UiStandards::ColumnTile, "undo", tr("Restore from USB"),
+                           tr("Replaces every program on this Wombat with the backup."));
 
+    ui->BackupRestoreLabel->setVisible(false);
     ui->backupConsole->setVisible(true);
 
     connect(ui->backupoption, SIGNAL(clicked()), SLOT(backupoption()));
@@ -50,13 +60,13 @@ void BackupWidget::backupoption()
 
     // Mount USB drive
     if (!this->mountUsb("/dev/sda1", BackupWidget::mountDir) && !this->mountUsb("/dev/sdb1", BackupWidget::mountDir))
-        QMessageBox::warning(this, "USB not found", "Failed to mount USB device\n Please insert USB device and try again");
+        MessageDialog::inform(tr("USB drive not found"), tr("Plug in a USB drive and try again."));
     else
     {
         // Verify with user that they want to do the backup
-        if (QMessageBox::question(this, "Backup?",
-                                  QString("Are you sure you want to backup your programs?"),
-                                  QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+        if (!MessageDialog::confirm(tr("Back up your programs?"),
+                                    tr("Copies every program on this Wombat to the USB drive."),
+                                    tr("Back up")))
             return;
 
         // Disable buttons
@@ -65,6 +75,7 @@ void BackupWidget::backupoption()
         StandardWidget::disableMenuBar();
 
         ui->BackupRestoreLabel->setText("Backup in progress...");
+        ui->BackupRestoreLabel->setVisible(true);
         backup_process = new QProcess();
 
         // Capture output and error from backup.sh
@@ -167,7 +178,7 @@ bool BackupWidget::unmountUsb(const QString device)
 
 void BackupWidget::updateFinished(int, QProcess::ExitStatus exitStatus)
 {
-    QMessageBox::warning(this, "Backup complete", "Backup complete");
+    informFinished(backup_process, tr("Backup finished"), tr("Backup failed"));
     StandardWidget::enableMenuBar();
 
     // Check to see if the update failed
@@ -205,8 +216,7 @@ void BackupWidget::updateFinished(int, QProcess::ExitStatus exitStatus)
 void BackupWidget::restoreFinished(int, QProcess::ExitStatus exitStatus)
 {
     qDebug() << "Beginning restoreFinished with exitstatus:" << exitStatus;
-    ui->backupConsole->insertPlainText("Restore Complete");
-    QMessageBox::warning(this, "Restore complete", "Restore complete");
+    informFinished(restore_process, tr("Restore finished"), tr("Restore failed"));
     StandardWidget::enableMenuBar();
 
     // Check to see if the update failed
@@ -231,13 +241,13 @@ void BackupWidget::restore()
 
     // Mount USB drive
     if (!this->mountUsb("/dev/sda1", BackupWidget::mountDir) && !this->mountUsb("/dev/sdb1", BackupWidget::mountDir))
-        QMessageBox::warning(this, "USB not found", "Failed to mount USB device\n Please insert USB device and try again");
+        MessageDialog::inform(tr("USB drive not found"), tr("Plug in a USB drive and try again."));
     else
     {
         // Verify with user that they want to do the backup
-        if (QMessageBox::question(this, "Restore?",
-                                  QString("Are you sure you want to restore your programs?\n This will overwrite all existing programs."),
-                                  QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+        if (!MessageDialog::confirm(tr("Restore your programs?"),
+                                    tr("This overwrites every program on this Wombat with the backup on the USB drive."),
+                                    tr("Restore"), QStringLiteral("danger")))
             return;
 
         // Disable buttons
@@ -246,7 +256,10 @@ void BackupWidget::restore()
         StandardWidget::disableMenuBar();
 
         ui->BackupRestoreLabel->setText("Restore in progress...");
+        ui->BackupRestoreLabel->setVisible(true);
         restore_process = new QProcess();
+        // The console shows only standard output, and cp reports errors on standard error.
+        restore_process->setProcessChannelMode(QProcess::MergedChannels);
 
         QString command = QString("/home/kipr/wombat-os/Backup/restore.sh");
         restore_process->start("sudo", QStringList() << "sh" << "-c" << command);

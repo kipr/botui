@@ -1,20 +1,25 @@
 #include "MotorsSensorsWidget.h"
 #include "ui_MotorsSensorsWidget.h"
 #include "RootController.h"
+#include "UiStandards.h"
 #include <QDebug>
 #include "CameraLiveWidget.h"
 #include "ServosWidget.h"
 #include "CombinedMotorWidget.h"
 #include "SensorsWidget.h"
 #include "SensorListWidget.h"
-#include "NotYetImplementedDialog.h"
 
 MotorsSensorsWidget::MotorsSensorsWidget(Device *device, QWidget *parent)
 	: StandardWidget(device, parent),
 	ui(new Ui::MotorsSensorsWidget)
 {
 	ui->setupUi(this);
-	performStandardSetup(tr("Motors and Sensors"));
+	performStandardSetup(tr("Motors & Sensors"));
+	UiStandards::setUpTile(ui->motors, UiStandards::RowTile, "engine", tr("Motors"));
+	UiStandards::setUpTile(ui->servos, UiStandards::RowTile, "cogs", tr("Servos"));
+	UiStandards::setUpTile(ui->sensorGraph, UiStandards::RowTile, "chart-line", tr("Sensor Graph"));
+	UiStandards::setUpTile(ui->sensorList, UiStandards::RowTile, "list-ul", tr("Sensor List"));
+	UiStandards::setUpTile(ui->camera, UiStandards::RowTile, "camera", tr("Camera"));
 	
 	connect(ui->servos, SIGNAL(clicked()), SLOT(servos()));
 	connect(ui->motors, SIGNAL(clicked()), SLOT(motors()));
