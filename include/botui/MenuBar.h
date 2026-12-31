@@ -29,8 +29,6 @@ public:
 	void addHomeAndBackButtons();
 	void showProgramControls();
 
-	void addAction(QAction *const action);
-	QAction *addAction(const QString &str);
 	QAction *addIconAction(const QString &iconName, const QString &name);
 
 public slots:

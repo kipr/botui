@@ -259,21 +259,6 @@ void MenuBar::showProgramControls()
 	updateProgram();
 }
 
-void MenuBar::addAction(QAction *const action)
-{
-	QPushButton *const button = new QPushButton(action->icon(), action->text(), this);
-
-	connect(button, SIGNAL(clicked()), action, SLOT(trigger()));
-	m_actions->addWidget(button);
-}
-
-QAction *MenuBar::addAction(const QString &str)
-{
-	QAction *const action = new QAction(str, this);
-	addAction(action);
-	return action;
-}
-
 QAction *MenuBar::addIconAction(const QString &iconName, const QString &name)
 {
 	QAction *const action = new QAction(name, this);

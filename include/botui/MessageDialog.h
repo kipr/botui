@@ -15,7 +15,7 @@ class MessageDialog : public QDialog
 {
 Q_OBJECT
 public:
-	explicit MessageDialog(const QString &title, const QString &text = QString(), QWidget *parent = nullptr);
+	explicit MessageDialog(const QString &title, const QString &text = QString());
 
 	// variant is the button's style, such as "primary" or "danger".
 	QPushButton *addButton(const QString &text, QDialog::DialogCode result, const QString &variant = QString());

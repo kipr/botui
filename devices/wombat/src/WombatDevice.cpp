@@ -129,11 +129,9 @@ ButtonProvider *Wombat::Device::buttonProvider() const
 void Wombat::Device::settingsChanged()
 {
   const int type = m_settingsProvider->value("battery_type", 0).toInt();
-  const float thresh = m_settingsProvider->value("battery_warning_thresh", 0.1f).toFloat();
   
   Wombat::BatteryLevelProvider *wblProvider = (Wombat::BatteryLevelProvider *)m_batteryLevelProvider;
   wblProvider->setBatteryType(type);
-  wblProvider->setWarningThresh(thresh);
 }
 
 QString Wombat::Device::getId() const

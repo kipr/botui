@@ -52,9 +52,8 @@ private:
 };
 }
 
-MessageDialog::MessageDialog(const QString &title, const QString &text, QWidget *parent)
-	: QDialog(parent),
-	  m_layout(new QVBoxLayout(this)),
+MessageDialog::MessageDialog(const QString &title, const QString &text)
+	: m_layout(new QVBoxLayout(this)),
 	  m_titleRow(new QHBoxLayout),
 	  m_options(new QGridLayout),
 	  m_buttons(new QHBoxLayout),

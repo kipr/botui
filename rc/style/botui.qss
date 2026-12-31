@@ -650,7 +650,6 @@ QLabel#numpadDisplay {
 }
 
 QLineEdit,
-QSpinBox,
 QComboBox {
   background-color: #FFFFFF;
   color: #07090B;
@@ -663,13 +662,11 @@ QComboBox {
 }
 
 QLineEdit:focus,
-QSpinBox:focus,
 QComboBox:focus {
   border-color: #1D4FCC;
 }
 
 QLineEdit:disabled,
-QSpinBox:disabled,
 QComboBox:disabled {
   background-color: #F1F3F5;
   color: #5F6873;
@@ -696,8 +693,7 @@ QComboBox::down-arrow {
   height: 22px;
 }
 
-QTextEdit,
-QPlainTextEdit {
+QTextEdit {
   background-color: #FFFFFF;
   color: #07090B;
   border: 1px solid #B7BFC9;
@@ -842,29 +838,6 @@ QSlider::handle:horizontal {
   border-radius: 28px;
 }
 
-QTabWidget::pane {
-  background-color: #FFFFFF;
-  border: 1px solid #B7BFC9;
-  border-radius: 14px;
-}
-
-QTabBar::tab {
-  background-color: #F1F3F5;
-  color: #07090B;
-  border: 1px solid #B7BFC9;
-  border-radius: 10px;
-  min-height: 44px;
-  padding: 0 20px;
-  margin: 0 6px 6px 0;
-  font-weight: 700;
-}
-
-QTabBar::tab:selected {
-  background-color: #1D4FCC;
-  border-color: #1D4FCC;
-  color: #FFFFFF;
-}
-
 /* Wide enough to drag with a finger on a resistive panel; only the middle is drawn. */
 QScrollBar:vertical {
   width: 28px;
@@ -906,8 +879,4 @@ QScrollBar::sub-line {
 QScrollBar::add-page,
 QScrollBar::sub-page {
   background: none;
-}
-
-QStatusBar::item {
-  border: none;
 }

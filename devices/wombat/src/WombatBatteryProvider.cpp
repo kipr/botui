@@ -16,30 +16,7 @@ const float Wombat::BatteryLevelProvider::batteryLevel() const
   return perc;
 }
 
-
-const bool Wombat::BatteryLevelProvider::isCharging() const
-{
-
-
-  return Battery::isCharging();
-}
-
 void Wombat::BatteryLevelProvider::setBatteryType(const int type)
 {
   m_batteryType = type;
-}
-
-int Wombat::BatteryLevelProvider::batteryType() const
-{
-  return m_batteryType;
-}
-
-void Wombat::BatteryLevelProvider::setWarningThresh(const float thresh)
-{
-  m_warningThresh = thresh;
-}
-
-float Wombat::BatteryLevelProvider::warningThresh() const
-{
-  return m_warningThresh;
 }

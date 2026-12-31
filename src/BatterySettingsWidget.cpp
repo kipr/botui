@@ -2,7 +2,6 @@
 #include "ui_BatterySettingsWidget.h"
 
 #include <QButtonGroup>
-#include <QDebug>
 #include <QSignalBlocker>
 #include <QAbstractButton>
 
